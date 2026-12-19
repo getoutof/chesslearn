@@ -38,6 +38,8 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: dart run tool/check_comments.dart ${BASE_REF:+--base origin/$BASE_REF}
+      - name: Test Git hooks
+        run: tool/test_hooks.sh
       - run: flutter analyze
       - run: flutter test
 
