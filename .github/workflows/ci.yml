@@ -138,10 +138,45 @@ jobs:
           echo "Simulator: $UDID"
           xcrun simctl bootstatus "$UDID" -b
           echo "SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
-      - run: >-
-          flutter drive -d "$SIMULATOR_UDID"
-          --driver=test_driver/integration_test.dart
-          --target=integration_test/app_test.dart
+      - name: Prepare iOS simulator build
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          flutter pub get
+      # Первый запрос может занять больше минуты, которую даёт Flutter.
+      # Не публикуем значения настроек и оставляем итоговую проверку за flutter drive.
+      - name: Warm up Xcode build settings
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          time xcodebuild -project ios/Runner.xcodeproj -scheme dev \
+            -configuration Debug-dev -sdk iphonesimulator \
+            -destination "id=$SIMULATOR_UDID" -showBuildSettings \
+            "BUILD_DIR=$PWD/build/ios" > /dev/null
+      - name: Run iOS integration tests
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter drive --verbose --flavor dev -d "$SIMULATOR_UDID" \
+            --driver=test_driver/integration_test.dart \
+            --target=integration_test/app_test.dart 2>&1 |
+            tee "$RUNNER_TEMP/ios-drive.log" |
+            awk '/flutter: |EXCEPTION CAUGHT|Some tests failed|Unexpected failure to get Xcode build settings|No Xcode build settings|[Ee]rror:|Application failed|All tests passed/ { print; fflush() }'
+      # Полный вывод Flutter может содержать переменные окружения.
+      - name: Collect Xcode diagnostics
+        if: failure()
+        run: |
+          xcodebuild -version > ios-diagnostics.log
+          if test -f "$RUNNER_TEMP/ios-drive.log"; then
+            grep -Ei 'Unexpected failure to get Xcode build settings|No Xcode build settings|xcodebuild: error:|timed out|Application failed to start' \
+              "$RUNNER_TEMP/ios-drive.log" >> ios-diagnostics.log || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-diagnostics
+          path: ios-diagnostics.log
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
