@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec tool/check.sh --staged
