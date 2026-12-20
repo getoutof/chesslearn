@@ -196,3 +196,15 @@ Keystore и пароли хранятся вне репозитория, с ре
 | 6 | Версия Flutter не зафиксирована | Разные машины соберут разными версиями | ✅ `environment.flutter` в `pubspec.yaml` |
 | 7 | В release-манифесте нет `INTERNET` | Понадобится для онлайн-функций | ⏳ добавить вместе с первой онлайн-функцией (#20, #17) |
 | 8 | Gradle просит 8 ГБ памяти (`-Xmx8G`) | Не соберётся на слабой машине | ⏳ оставлено: билд-машина и CI справляются |
+
+## Stockfish
+
+В pubspec.yaml закреплён multistockfish 0.7.1. Используем StockfishFlavor.light
+из multistockfish_light 0.2.1 с небольшой встроенной сетью NNUE (~1,1 МБ).
+На Android CMake загружает сеть при сборке и проверяет SHA-256, для iOS файл
+входит в пакет. Для расчёта ходов доступ в интернет не требуется.
+
+При обновлении сверить сеть с [Fishtest](https://tests.stockfishchess.org/api/nn/nn-61e7af4bb97d.nnue)
+(SHA-256 `61e7af4bb97d51eeeb25d322916f86513b5cd3a827ce189c98c6e31946f99e5b`),
+обновить THIRD_PARTY.md и экран лицензий. Сценарий integration_test/scenarios/engine.dart
+запускает реальную библиотеку в общем наборе E2E.

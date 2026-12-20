@@ -4,8 +4,7 @@ import 'package:flutter/services.dart';
 /// Добавляет на страницу лицензий то, что Flutter не собирает сам из
 /// pub-пакетов: лицензию самого приложения и атрибуцию ассетов.
 ///
-/// Stockfish и NNUE-сеть добавить сюда при подключении движка (#10), новые
-/// ассеты — по мере появления (#26). Список должен совпадать с THIRD_PARTY.md.
+/// Список должен совпадать с THIRD_PARTY.md.
 void registerLicenses() {
   LicenseRegistry.addLicense(_licenses);
 }
@@ -21,5 +20,15 @@ Stream<LicenseEntry> _licenses() async* {
     'Распространяются под лицензией GNU GPL версии 2 или более поздней '
     '(GPL-2.0-or-later), см. '
     'https://github.com/lichess-org/lila/blob/master/COPYING.md',
+  );
+  yield const LicenseEntryWithLineBreaks(
+    ['Stockfish 19 Light'],
+    'Stockfish developers. GNU GPL v3. Исходный код движка и обёртки: '
+    'https://pub.dev/packages/multistockfish_light/versions/0.2.1',
+  );
+  yield const LicenseEntryWithLineBreaks(
+    ['NNUE nn-61e7af4bb97d.nnue'],
+    'Stockfish Fishtest, CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/ '
+    'https://tests.stockfishchess.org/api/nn/nn-61e7af4bb97d.nnue',
   );
 }
