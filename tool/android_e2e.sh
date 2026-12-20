@@ -11,7 +11,7 @@ collect_diagnostics() {
   local dir="$diagnostics/attempt-$1"
   mkdir -p "$dir"
   # Не публикуем полный вывод драйвера с адресом и ключом VM Service.
-  grep -E 'Connecting to the VM Service is taking|Still attempting|Exception attempting to connect|This was attempt' "$log" |
+  grep -E 'VMServiceFlutterDriver:|Connecting to the VM Service is taking|Still attempting|Exception attempting to connect|This was attempt' "$log" |
     sed -E 's#(https?|wss?)://[^ ]+#<адрес скрыт>#g' > "$dir/connection.log" || true
   timeout 5 adb devices -l > "$dir/devices.log" 2>&1 || true
   timeout 5 adb forward --list > "$dir/forward.log" 2>&1 || true
@@ -20,8 +20,8 @@ collect_diagnostics() {
     > "$dir/logcat.log" 2>&1 || true
 }
 
-started_driver() {
-  grep -Eq 'VMServiceFlutterDriver:|[0-9]+:[0-9]+ \+[0-9]+:|All tests passed|Some tests failed' "$log"
+connected_driver() {
+  grep -Eq 'VMServiceFlutterDriver: Connected to Flutter application|[0-9]+:[0-9]+ \+[0-9]+:|All tests passed|Some tests failed' "$log"
 }
 
 stop_drive() {
@@ -40,24 +40,24 @@ for attempt in 1 2; do
   tail --pid="$pid" -n +1 -f "$log" &
   viewer=$!
   deadline=0
-  # Отсчёт начинается с предупреждения Flutter. Сборка APK в лимит не входит.
-  while kill -0 "$pid" 2>/dev/null && ! started_driver; do
-    if (( deadline == 0 )) && grep -q 'Connecting to the VM Service is taking longer' "$log"; then
+  # Отсчёт начинается с предупреждения Flutter или начала подключения драйвера. Сборка APK в лимит не входит.
+  while kill -0 "$pid" 2>/dev/null && ! connected_driver; do
+    if (( deadline == 0 )) && grep -Eq 'Connecting to the VM Service is taking longer|VMServiceFlutterDriver: Connecting to Flutter application' "$log"; then
       deadline=$((SECONDS + ${VM_SERVICE_WAIT_SECONDS:-90}))
     fi
     if (( deadline > 0 && SECONDS >= deadline )); then
       collect_diagnostics "$attempt"
       # За время сбора логов драйвер мог подключиться или завершиться.
-      if started_driver || ! kill -0 "$pid" 2>/dev/null; then
+      if connected_driver || ! kill -0 "$pid" 2>/dev/null; then
         break
       fi
       stop_drive
       wait "$viewer" || true
       dir="$diagnostics/attempt-$attempt"
       if (( attempt == 1 )) && grep -Eq '^[0-9]+' "$dir/pid.log" &&
-        grep -q 'Exception attempting to connect to the VM Service: .*Connection refused' "$log" &&
+        grep -Eq 'Exception attempting to connect to the VM Service: .*Connection refused|VMServiceFlutterDriver: It is taking an unusually long time to connect to the VM' "$log" &&
         ! grep -Eq 'FATAL EXCEPTION|Fatal signal|ANR in' "$dir/logcat.log"; then
-        echo '::warning::VM Service отклонил подключение. Повторяем запуск приложения один раз.'
+        echo '::warning::Нет подключения к VM Service. Повторяем запуск приложения один раз.'
         timeout 10 adb shell am force-stop "$app"
         continue 2
       fi

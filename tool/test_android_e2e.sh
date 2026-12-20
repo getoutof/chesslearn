@@ -12,6 +12,12 @@ cat >> flutter <<'MOCK'
 echo start >> starts
 case "$scenario" in
   build) exit 42 ;;
+  driver)
+    echo 'VMServiceFlutterDriver: Connecting to Flutter application at http://127.0.0.1:1234/secret/'
+    echo 'VMServiceFlutterDriver: It is taking an unusually long time to connect to the VM...'
+    sleep 30
+    exit 0
+    ;;
   retry) if [[ -f stopped ]]; then exit 0; fi ;;
 esac
 echo 'Connecting to the VM Service is taking longer than expected...'
@@ -56,3 +62,8 @@ check_case crash 124 1
 check_case retry 0 2
 check_case timeout 124 2
 test -f timeout/android-diagnostics/attempt-2/forward.log
+
+check_case driver 124 2
+log=driver/android-diagnostics/attempt-1/connection.log
+grep -q 'unusually long' "$log"
+if grep -q secret "$log"; then exit 1; fi
