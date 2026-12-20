@@ -386,7 +386,11 @@ void main() {
       final container = await _pump(tester);
       await tester.tap(find.byType(PopupMenuButton<void>));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Поворачивать доску после хода'));
+      final item = find.widgetWithText(
+        CheckedPopupMenuItem<void>,
+        'Поворачивать доску после хода',
+      );
+      await tester.tap(item.hitTestable());
       await tester.pumpAndSettle();
       expect(container.read(autoRotateProvider), isTrue);
       expect(_board(tester).orientation, Side.white);
