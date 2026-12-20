@@ -38,6 +38,8 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: dart run tool/check_comments.dart ${BASE_REF:+--base origin/$BASE_REF}
+      - name: Test Android E2E launcher
+        run: tool/test_android_e2e.sh
       - name: Test Git hooks
         run: tool/test_hooks.sh
       - run: flutter analyze
@@ -111,7 +113,15 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
-          script: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart
+          script: tool/android_e2e.sh
+      # Сохраняем также первую неудачную попытку после успешного повтора.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-diagnostics
+          path: android-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
