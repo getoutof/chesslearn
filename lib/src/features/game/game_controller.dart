@@ -85,7 +85,7 @@ class GameController extends Notifier<Game> {
   /// Сохраняет партию из PGN как новую и открывает её. Бросает
   /// [FormatException], если PGN не читается.
   Future<bool> importPgn(String pgn) async {
-    final (:game, :headers) = gameFromPgn(pgn);
+    final (:game, :headers) = gameFromPgn(pgn, validateImport: true);
     final request = ++_generation;
     await _saving;
     if (!ref.mounted || request != _generation) return false;

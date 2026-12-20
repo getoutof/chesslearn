@@ -204,6 +204,41 @@ void main() {
   });
 
   group('сохранённые партии', () {
+    test('при повреждённом вводе партия и база остаются прежними', () async {
+      final g = controller();
+      g.play(Move.parse('d2d4')!);
+      await g.saved;
+      for (final pgn in [
+        '',
+        'this is garbage',
+        '1. e4 e5 garbage *',
+        '1. e4XYZ',
+        '1. e4 (1. d4',
+        '1. e4 {',
+        '1. e4 1...',
+        '1. e4 * 1. d4 *',
+      ]) {
+        await expectLater(g.importPgn(pgn), throwsFormatException, reason: pgn);
+      }
+      expect(container.read(gameProvider).lastMove, Move.parse('d2d4'));
+      final repo = container.read(savedGamesRepositoryProvider);
+      expect(await repo.watchAll().first, hasLength(1));
+    });
+
+    test(
+      'импорт с комментариями, вариантами, оценкой хода и рокировкой',
+      () async {
+        await controller().importPgn(
+          '[Event "Test"]\n\n1.e4! e5 {ход} (1... c5 (1... e6)) '
+          '2. Nf3 \$1 Nc6 ; текст\n3. Bc4 Bc5 4. 0-0 *',
+        );
+        expect(container.read(gameProvider).moves.last.san, 'O-O');
+        const fen = '4k3/8/8/8/8/8/8/4K2R b K - 0 12';
+        await controller().importPgn('[SetUp "1"]\n[FEN "$fen"]\n\n*');
+        expect(container.read(gameProvider).fen, fen);
+      },
+    );
+
     test('импорт PGN — новая сохранённая партия с заголовками', () async {
       await controller().importPgn('[White "Morphy"]\n\n1. e4 e5 *');
       expect(container.read(gameProvider).moves, hasLength(2));
