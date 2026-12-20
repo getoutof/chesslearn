@@ -40,6 +40,8 @@ jobs:
         run: dart run tool/check_comments.dart ${BASE_REF:+--base origin/$BASE_REF}
       - name: Test Android E2E launcher
         run: tool/test_android_e2e.sh
+      - name: Test Git hooks
+        run: tool/test_hooks.sh
       - run: flutter analyze
       - run: flutter test
 

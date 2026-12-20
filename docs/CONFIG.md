@@ -25,6 +25,8 @@
 | `integration_test/` | Интеграционные тесты: запускаются на эмуляторе или устройстве, а не на хосте, как `test/` | мы | да | dev |
 | `test_driver/integration_test.dart` | Драйвер для `flutter drive`: запускает `integration_test/` и сохраняет скриншоты в `screenshots/` (не в git) | мы | редко | нет |
 | `tool/android_e2e.sh`, `tool/test_android_e2e.sh` | Запуск Android E2E на Linux, ограничение ожидания VM Service и тесты сценариев сбоя | мы | да | dev |
+| `.githooks/`, `tool/setup.sh` | Локальные проверки Git через `core.hooksPath` в конфигурации клона. Установка по желанию, инструкции в [CONTRIBUTING.md](../CONTRIBUTING.md#локальные-проверки) | мы | да | нет |
+| `tool/check.sh`, `tool/test_hooks.sh` | Общие проверки и тесты хуков во временном репозитории. Тесты хуков входят в CI | мы | да | нет |
 | `tool/check_comments.dart` | Проверка, что комментарии в нашем коде на русском; списки проверяемых путей (`ownPaths`, `mixedPaths`) — в нём | мы | да | нет |
 | `tool/remote.env.example` | Пример настроек подключения к билд-машине | мы | да | нет |
 | `tool/remote.env` | Ваши настройки подключения к билд-машине | мы, **не в git** | да | — |
