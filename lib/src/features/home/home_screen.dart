@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app.dart';
 import '../about/about_screen.dart';
+import '../computer/computer_screen.dart';
 import '../hotseat/hotseat_screen.dart';
 import '../placeholder/placeholder_screen.dart';
 import '../saved_games/saved_games_screen.dart';
@@ -21,11 +22,8 @@ class HomeScreen extends StatelessWidget {
             _MenuItem(
               icon: Icons.computer,
               title: 'Игра с компьютером',
-              subtitle: 'Уровни сложности от новичка до мастера',
-              builder: (_) => const PlaceholderScreen(
-                title: 'Игра с компьютером',
-                issue: 11,
-              ),
+              subtitle: 'Stockfish · уровни от 0 до 20',
+              builder: (_) => const ComputerScreen(),
             ),
             _MenuItem(
               icon: Icons.people,

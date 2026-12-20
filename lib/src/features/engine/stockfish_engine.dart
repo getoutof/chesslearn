@@ -53,6 +53,7 @@ class StockfishEngine {
     int? depth,
     Duration? moveTime,
     int multiPv = 1,
+    int skill = 20,
   }) {
     if (position is! Chess) {
       throw ArgumentError('Поддерживаются только обычные шахматы');
@@ -63,6 +64,7 @@ class StockfishEngine {
     if ((depth == null) == (moveTime == null)) {
       throw ArgumentError('Укажите либо depth, либо moveTime');
     }
+    RangeError.checkValueInInterval(skill, 0, 20, 'skill');
     RangeError.checkValueInInterval(multiPv, 1, 256, 'multiPv');
     if (depth != null) RangeError.checkValueInInterval(depth, 1, 245, 'depth');
     if (moveTime != null) {
@@ -78,6 +80,7 @@ class StockfishEngine {
         : 'movetime ${moveTime!.inMilliseconds}';
     final search = _search = Completer<BestMove?>();
     _commands!
+      ..send('setoption name Skill Level value $skill')
       ..send('setoption name MultiPV value $multiPv')
       ..send('position fen ${position.fen}')
       ..send('go $limit');

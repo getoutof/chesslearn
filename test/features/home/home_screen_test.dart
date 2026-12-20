@@ -20,6 +20,14 @@ Future<void> _open(WidgetTester tester, String item) async {
 }
 
 void main() {
+  testWidgets('выбор цвета и сложности компьютера', (tester) async {
+    await _pump(tester);
+    await _open(tester, 'Игра с компьютером');
+    await tester.tap(find.text('Чёрные'));
+    await tester.pumpAndSettle();
+    expect(find.text('Начать партию'), findsOneWidget);
+    expect(tester.widget<Slider>(find.byType(Slider)).divisions, 20);
+  });
   testWidgets('«Игра вдвоём» открывает доску, «назад» возвращает в меню', (
     tester,
   ) async {
@@ -57,7 +65,6 @@ void main() {
   });
 
   for (final (item, issue) in [
-    ('Игра с компьютером', 11),
     ('Обучение', 13),
     ('Знаменитые партии', 21),
     ('Настройки', 41),

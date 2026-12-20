@@ -40,7 +40,7 @@ void menuScenarios() {
   testWidgets('разделы меню и возврат назад', (tester) async {
     await launchApp(tester);
     const sections = {
-      'Игра с компьютером': 11,
+      'Игра с компьютером': null,
       HotseatScreen.title: null,
       SavedGamesScreen.title: null,
       'Обучение': 13,
