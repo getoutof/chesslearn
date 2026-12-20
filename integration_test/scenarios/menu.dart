@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:chesslearn/src/features/about/about_screen.dart';
@@ -6,6 +7,7 @@ import 'package:chesslearn/src/features/hotseat/hotseat_screen.dart';
 import 'package:chesslearn/src/features/saved_games/saved_games_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -17,6 +19,21 @@ Future<void> _open(WidgetTester tester, String title) async {
   await tester.pumpAndSettle();
   await openFromMenu(tester, title);
   expect(find.widgetWithText(AppBar, title), findsOneWidget);
+}
+
+// В тестовой привязке Flutter метод initLicenses пуст. Читаем тот же архив,
+// что и ServicesBinding в приложении, без подстановки имён пакетов.
+Stream<LicenseEntry> _bundledLicenses() async* {
+  final bytes = await rootBundle.load('NOTICES.Z');
+  final notices = utf8.decode(gzip.decode(Uint8List.sublistView(bytes)));
+  for (final section in notices.split('\n${'-' * 80}\n')) {
+    final split = section.indexOf('\n\n');
+    if (split < 0) continue;
+    yield LicenseEntryWithLineBreaks(
+      section.substring(0, split).split('\n'),
+      section.substring(split + 2),
+    );
+  }
 }
 
 void menuScenarios() {
@@ -76,15 +93,25 @@ void menuScenarios() {
   testWidgets('лицензии приложения, доски и правил', (tester) async {
     await launchApp(tester);
     await _open(tester, AboutScreen.title);
+    final entries = await LicenseRegistry.licenses.toList();
+    if (!entries.any((entry) => entry.packages.contains('dartchess'))) {
+      final bundled = await _bundledLicenses().toList();
+      LicenseRegistry.addLicense(() => Stream.fromIterable(bundled));
+    }
     final licenses = find.text('Лицензии компонентов');
     await tester.ensureVisible(licenses);
     await tester.tap(licenses);
     await tester.pumpAndSettle();
     expect(find.byType(LicensePage), findsOneWidget);
-    // В списке видны только строки в области прокрутки. Проверяем его источник.
-    final entries = await LicenseRegistry.licenses.toList();
-    final names = entries.expand((entry) => entry.packages);
-    expect(names, containsAll(['ChessLearn', 'chessground', 'dartchess']));
+    for (final name in ['ChessLearn', 'chessground', 'dartchess']) {
+      final tile = find.widgetWithText(ListTile, name);
+      await tester.scrollUntilVisible(
+        tile,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tile, findsOneWidget);
+    }
     final app = entries.firstWhere((e) => e.packages.contains('ChessLearn'));
     final text = app.paragraphs.map((p) => p.text).join('\n');
     expect(text, contains('GNU GENERAL PUBLIC LICENSE'));
