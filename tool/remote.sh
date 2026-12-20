@@ -32,15 +32,17 @@ fi
 
 SSH=(ssh -o BatchMode=yes -p "$REMOTE_PORT" "$REMOTE_USER@$REMOTE_HOST")
 
+# Не допускаем интерпретации пути удалённой оболочкой.
+if [[ ! "$REMOTE_DIR" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_./-]*$ ]] ||
+   ! "${SSH[@]}" "bash -s -- '$REMOTE_DIR'" < "$ROOT/tool/remote_guard.sh"; then
+  echo 'Проверьте SSH и REMOTE_DIR. Нужен отдельный каталог ChessLearn внутри домашнего каталога.' >&2
+  exit 1
+fi
+
 echo "==> sync to $REMOTE_USER@$REMOTE_HOST:$REMOTE_DIR"
 rsync -az --delete \
   -e "ssh -o BatchMode=yes -p $REMOTE_PORT" \
-  --exclude .git/ \
-  --exclude build/ \
-  --exclude .dart_tool/ \
-  --exclude 'android/.gradle/' \
-  --exclude 'ios/Pods/' \
-  --exclude tool/remote.env \
+  --exclude-from="$ROOT/tool/remote.exclude" \
   "$ROOT/" "$REMOTE_USER@$REMOTE_HOST:$REMOTE_DIR/"
 
 if [ "$1" = "--shell" ]; then
