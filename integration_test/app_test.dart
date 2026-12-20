@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import 'helpers/app.dart';
+import 'scenarios/engine.dart';
 import 'scenarios/history.dart';
 import 'scenarios/hotseat.dart';
 import 'scenarios/menu.dart';
@@ -38,6 +39,10 @@ void main() {
     await screenshot(tester, '03-hotseat-e4');
   });
 
+  testWidgets(
+    'Stockfish — расчёт, отмена и повторный запуск',
+    (_) => checkEngine(),
+  );
   menuScenarios();
   hotseatScenarios();
   historyScenarios();
