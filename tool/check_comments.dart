@@ -16,6 +16,7 @@ const ownPaths = [
   'test_driver',
   'tool',
   '.github',
+  '.githooks',
   'analysis_options.yaml',
 ];
 
@@ -285,16 +286,13 @@ class _CLexer {
   }
 }
 
-List<String> _git(List<String> args) {
+String _output(List<String> args) {
   final result = Process.runSync('git', args);
   if (result.exitCode != 0) {
     stderr.write(result.stderr);
     exit(2);
   }
-  return (result.stdout as String)
-      .split('\n')
-      .where((l) => l.isNotEmpty)
-      .toList();
+  return result.stdout as String;
 }
 
 /// Номера добавленных строк по файлам из `git diff --unified=0`.
@@ -320,38 +318,62 @@ Map<String, Set<int>> addedLines(List<String> diff) {
 
 void main(List<String> args) {
   String? base;
+  final staged = args.length == 1 && args.first == '--staged';
   if (args.length == 2 && args[0] == '--base') {
     base = args[1];
-  } else if (args.isNotEmpty) {
+  } else if (!staged && args.isNotEmpty) {
     stderr.writeln(
       'Использование: dart run tool/check_comments.dart '
-      '[--base <ref>]',
+      '[--base <ref> | --staged]',
     );
     exit(64);
   }
 
   final violations = <Violation>[];
-  final own = _git([
-    'ls-files', '--cached', '--others', '--exclude-standard', '--', //
-    ...ownPaths,
-  ]).toSet();
-  for (final path in own) {
+  String? source(String path) {
+    if (staged) return _output(['show', ':$path']);
     final file = File(path);
-    if (!file.existsSync()) continue;
-    violations.addAll(checkSource(path, file.readAsStringSync()));
+    return file.existsSync() ? file.readAsStringSync() : null;
   }
 
-  if (base != null) {
-    final diff = _git([
-      'diff', '--unified=0', '--no-color', '$base...HEAD', '--', //
+  final own = _output([
+    if (staged) ...[
+      'diff',
+      '--cached',
+      '--name-only',
+      '--diff-filter=ACMRT',
+    ] else ...[
+      'ls-files',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+    ],
+    '-z',
+    '--',
+    ...ownPaths,
+  ]);
+  for (final path in own.split('\x00').where((p) => p.isNotEmpty).toSet()) {
+    final content = source(path);
+    if (content != null) violations.addAll(checkSource(path, content));
+  }
+
+  if (base != null || staged) {
+    final diff = _output([
+      '-c',
+      'core.quotePath=false',
+      'diff',
+      '--unified=0',
+      '--no-color',
+      if (staged) '--cached' else '$base...HEAD',
+      '--',
       ...mixedPaths,
     ]);
-    for (final MapEntry(key: path, value: lines) in addedLines(diff).entries) {
-      final file = File(path);
-      if (!file.existsSync()) continue;
-      violations.addAll(
-        checkSource(path, file.readAsStringSync(), onlyLines: lines),
-      );
+    final changes = addedLines(diff.split('\n'));
+    for (final MapEntry(key: path, value: lines) in changes.entries) {
+      final content = source(path);
+      if (content != null) {
+        violations.addAll(checkSource(path, content, onlyLines: lines));
+      }
     }
   }
 

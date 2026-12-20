@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# При удалении веток проверять нечего. Не передаём список ссылок во Flutter.
+check=false
+while read -r ref oid remote_ref remote_oid; do
+  if [[ ! "$oid" =~ ^0+$ ]]; then
+    check=true
+  fi
+done
+if "$check"; then
+  exec tool/check.sh --push </dev/null
+fi
