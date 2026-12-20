@@ -11,7 +11,7 @@ final gameProvider = NotifierProvider<GameController, Game>(GameController.new);
 
 /// Текущая партия с автосохранением: каждое изменение записывается в базу,
 /// поэтому партию можно продолжить после перезапуска приложения. Пустая
-/// партия не сохраняется, пока в ней не сделан первый ход.
+/// партия не сохраняется, пока не сделан ход или не зафиксирован итог.
 class GameController extends Notifier<Game> {
   /// Куда сохраняется текущая партия. Новая партия — новая запись.
   _SaveSlot _slot = _SaveSlot();
@@ -20,8 +20,27 @@ class GameController extends Notifier<Game> {
   /// мог бы создать партию дважды.
   Future<void> _saving = Future.value();
 
+  // Новое действие отменяет применение запоздалого результата чтения.
+  int _generation = 0;
+  final _pending = <_SaveSlot, Game>{};
+  final _saveFailed = ValueNotifier(false);
+  ValueListenable<bool> get saveFailed => _saveFailed;
+
   @override
-  Game build() => const Game();
+  Game build() {
+    ref.onDispose(_saveFailed.dispose);
+    return const Game();
+  }
+
+  /// Повторяем только последние состояния, включая партию до сброса доски.
+  Future<void> retrySaving() {
+    final repository = ref.read(savedGamesRepositoryProvider);
+    return _saving = _saving.then((_) async {
+      for (final entry in _pending.entries.toList()) {
+        await _save(repository, entry.key, entry.value);
+      }
+    });
+  }
 
   void play(Move move) => _update(state.play(move));
 
@@ -40,59 +59,94 @@ class GameController extends Notifier<Game> {
 
   /// Продолжает сохранённую партию [id].
   void open(int id, Game game) {
+    _generation++;
     _slot = _SaveSlot(id);
     state = game;
   }
 
   /// Открывает сохранённую партию [id] из базы.
-  Future<void> openSaved(int id) async {
-    open(id, await ref.read(savedGamesRepositoryProvider).load(id));
+  Future<bool> openSaved(int id) async {
+    final request = ++_generation;
+    await _saving;
+    if (!ref.mounted || request != _generation) return false;
+    for (final entry in _pending.entries) {
+      if (entry.key.id == id) {
+        _slot = entry.key;
+        state = entry.value;
+        return true;
+      }
+    }
+    final game = await ref.read(savedGamesRepositoryProvider).load(id);
+    if (!ref.mounted || request != _generation) return false;
+    open(id, game);
+    return true;
   }
 
   /// Сохраняет партию из PGN как новую и открывает её. Бросает
   /// [FormatException], если PGN не читается.
-  Future<void> importPgn(String pgn) async {
-    final (:game, :headers) = gameFromPgn(pgn);
+  Future<bool> importPgn(String pgn) async {
+    final (:game, :headers) = gameFromPgn(pgn, validateImport: true);
+    final request = ++_generation;
+    await _saving;
+    if (!ref.mounted || request != _generation) return false;
     final id = await ref
         .read(savedGamesRepositoryProvider)
         .create(game, headers: headers);
+    if (!ref.mounted || request != _generation) return false;
     open(id, game);
+    return true;
   }
 
   /// Удаляет сохранённую партию [id]. Если это текущая партия — начинается
   /// новая, чтобы автосохранение не писало в удалённую запись.
   Future<void> deleteSaved(int id) async {
     await _saving;
+    _generation++;
     await ref.read(savedGamesRepositoryProvider).delete(id);
+    _pending.removeWhere((slot, _) => slot.id == id);
+    if (!ref.mounted) return;
+    _saveFailed.value = _pending.isNotEmpty;
     if (_slot.id == id) start();
   }
 
   /// PGN текущей партии; у сохранённой — с её заголовками.
   Future<String> pgn() async {
+    final current = state;
+    final slot = _slot;
+    final repository = ref.read(savedGamesRepositoryProvider);
     await _saving;
-    if (_slot.id case final id?) {
-      return ref.read(savedGamesRepositoryProvider).pgn(id);
+    if (slot.id case final id?) {
+      try {
+        final headers = PgnGame.parsePgn(await repository.pgn(id)).headers;
+        return gameToPgn(current, headers: headers);
+      } on Exception {
+        // При недоступной базе экспортируем хотя бы ходы с доски.
+      }
     }
-    return gameToPgn(state);
+    return gameToPgn(current);
   }
 
   /// Продолжает последнюю незаконченную партию, если она есть. Ошибка
   /// чтения базы не мешает запуску: начнётся новая партия.
   Future<void> restore() async {
+    final request = ++_generation;
     try {
       final last = await ref
           .read(savedGamesRepositoryProvider)
           .lastUnfinished();
-      if (last != null) open(last.id, last.game);
+      if (ref.mounted && request == _generation && last != null) {
+        open(last.id, last.game);
+      }
     } on Object catch (error, stack) {
       _report(error, stack, 'restoring the last game');
     }
   }
 
-  /// Завершается, когда все изменения записаны.
+  /// Ожидает очередь попыток записи. При ошибке проверяйте [saveFailed].
   Future<void> get saved => _saving;
 
   void _update(Game game) {
+    _generation++;
     state = game;
     // Репозиторий берём сразу: к моменту записи провайдер уже может быть
     // уничтожен (например, в конце теста).
@@ -109,11 +163,15 @@ class GameController extends Notifier<Game> {
     try {
       if (slot.id case final id?) {
         await repository.update(id, game);
-      } else if (game.moves.isNotEmpty) {
+      } else if (game.moves.isNotEmpty || game.result != null) {
         slot.id = await repository.create(game);
       }
+      _pending.remove(slot);
     } on Object catch (error, stack) {
+      _pending[slot] = game;
       _report(error, stack, 'saving the game');
+    } finally {
+      if (ref.mounted) _saveFailed.value = _pending.isNotEmpty;
     }
   }
 

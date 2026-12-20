@@ -1,0 +1,16 @@
+.git/
+build/
+.dart_tool/
+/android/.gradle/
+/ios/Pods/
+/tool/remote.env
+key.properties
+local.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+.env.*

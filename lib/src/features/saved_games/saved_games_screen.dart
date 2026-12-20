@@ -17,7 +17,12 @@ class SavedGamesScreen extends ConsumerWidget {
   static const title = 'Сохранённые партии';
 
   Future<void> _open(BuildContext context, WidgetRef ref, int id) async {
-    await ref.read(gameProvider.notifier).openSaved(id);
+    try {
+      if (!await ref.read(gameProvider.notifier).openSaved(id)) return;
+    } on Exception {
+      if (context.mounted) _showReadError(context);
+      return;
+    }
     if (!context.mounted) return;
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const HotseatScreen()));
@@ -30,18 +35,24 @@ class SavedGamesScreen extends ConsumerWidget {
     );
     if (pgn == null || !context.mounted) return;
     try {
-      await ref.read(gameProvider.notifier).importPgn(pgn);
+      if (!await ref.read(gameProvider.notifier).importPgn(pgn)) return;
     } on FormatException {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Не удалось прочитать PGN')));
       return;
+    } on Exception {
+      if (context.mounted) _showReadError(context);
+      return;
     }
     if (!context.mounted) return;
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const HotseatScreen()));
   }
+
+  void _showReadError(BuildContext context) => ScaffoldMessenger.of(context)
+      .showSnackBar(const SnackBar(content: Text('Не удалось открыть партию')));
 
   Future<bool> _confirmDelete(BuildContext context) async =>
       await showDialog<bool>(

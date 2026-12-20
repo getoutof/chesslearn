@@ -143,6 +143,16 @@ class HotseatScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: _GameStatus(game),
             ),
+            ValueListenableBuilder<bool>(
+              valueListenable: controller.saveFailed,
+              builder: (context, failed, _) => failed
+                  ? TextButton.icon(
+                      onPressed: controller.retrySaving,
+                      icon: const Icon(Icons.warning_amber),
+                      label: const Text('Не удалось сохранить. Повторить'),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             // Доска — квадрат по меньшей из сторон оставшегося места.
             Flexible(
               child: AspectRatio(

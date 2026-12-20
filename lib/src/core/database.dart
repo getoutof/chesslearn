@@ -23,6 +23,9 @@ class SavedGames extends Table {
   /// Результат как в PGN: `1-0`, `0-1`, `1/2-1/2` или `*` — не закончена.
   TextColumn get result => text()();
   DateTimeColumn get createdAt => dateTime()();
+
+  /// Порядок записи внутри базы. Ноль оставляем партиям из старой схемы.
+  IntColumn get revision => integer().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime()();
 }
 
@@ -45,7 +48,14 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'chesslearn'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.addColumn(savedGames, savedGames.revision);
+    },
+  );
 }
 
 /// База приложения. Открывается при первом запросе.
