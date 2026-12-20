@@ -80,6 +80,18 @@ class $SavedGamesTable extends SavedGames
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -100,6 +112,7 @@ class $SavedGamesTable extends SavedGames
     moveCount,
     result,
     createdAt,
+    revision,
     updatedAt,
   ];
   @override
@@ -157,6 +170,12 @@ class $SavedGamesTable extends SavedGames
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -204,6 +223,10 @@ class $SavedGamesTable extends SavedGames
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -235,6 +258,9 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
   /// Результат как в PGN: `1-0`, `0-1`, `1/2-1/2` или `*` — не закончена.
   final String result;
   final DateTime createdAt;
+
+  /// Порядок записи внутри базы. Ноль оставляем партиям из старой схемы.
+  final int revision;
   final DateTime updatedAt;
   const SavedGame({
     required this.id,
@@ -244,6 +270,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
     required this.moveCount,
     required this.result,
     required this.createdAt,
+    required this.revision,
     required this.updatedAt,
   });
   @override
@@ -260,6 +287,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
     map['move_count'] = Variable<int>(moveCount);
     map['result'] = Variable<String>(result);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['revision'] = Variable<int>(revision);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -273,6 +301,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
       moveCount: Value(moveCount),
       result: Value(result),
       createdAt: Value(createdAt),
+      revision: Value(revision),
       updatedAt: Value(updatedAt),
     );
   }
@@ -290,6 +319,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
       moveCount: serializer.fromJson<int>(json['moveCount']),
       result: serializer.fromJson<String>(json['result']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      revision: serializer.fromJson<int>(json['revision']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -304,6 +334,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
       'moveCount': serializer.toJson<int>(moveCount),
       'result': serializer.toJson<String>(result),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'revision': serializer.toJson<int>(revision),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -316,6 +347,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
     int? moveCount,
     String? result,
     DateTime? createdAt,
+    int? revision,
     DateTime? updatedAt,
   }) => SavedGame(
     id: id ?? this.id,
@@ -325,6 +357,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
     moveCount: moveCount ?? this.moveCount,
     result: result ?? this.result,
     createdAt: createdAt ?? this.createdAt,
+    revision: revision ?? this.revision,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   SavedGame copyWithCompanion(SavedGamesCompanion data) {
@@ -336,6 +369,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
       moveCount: data.moveCount.present ? data.moveCount.value : this.moveCount,
       result: data.result.present ? data.result.value : this.result,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      revision: data.revision.present ? data.revision.value : this.revision,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -350,6 +384,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
           ..write('moveCount: $moveCount, ')
           ..write('result: $result, ')
           ..write('createdAt: $createdAt, ')
+          ..write('revision: $revision, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -364,6 +399,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
     moveCount,
     result,
     createdAt,
+    revision,
     updatedAt,
   );
   @override
@@ -377,6 +413,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
           other.moveCount == this.moveCount &&
           other.result == this.result &&
           other.createdAt == this.createdAt &&
+          other.revision == this.revision &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -388,6 +425,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
   final Value<int> moveCount;
   final Value<String> result;
   final Value<DateTime> createdAt;
+  final Value<int> revision;
   final Value<DateTime> updatedAt;
   const SavedGamesCompanion({
     this.id = const Value.absent(),
@@ -397,6 +435,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
     this.moveCount = const Value.absent(),
     this.result = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.revision = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
   SavedGamesCompanion.insert({
@@ -407,6 +446,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
     required int moveCount,
     required String result,
     required DateTime createdAt,
+    this.revision = const Value.absent(),
     required DateTime updatedAt,
   }) : pgn = Value(pgn),
        headers = Value(headers),
@@ -423,6 +463,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
     Expression<int>? moveCount,
     Expression<String>? result,
     Expression<DateTime>? createdAt,
+    Expression<int>? revision,
     Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
@@ -433,6 +474,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
       if (moveCount != null) 'move_count': moveCount,
       if (result != null) 'result': result,
       if (createdAt != null) 'created_at': createdAt,
+      if (revision != null) 'revision': revision,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
@@ -445,6 +487,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
     Value<int>? moveCount,
     Value<String>? result,
     Value<DateTime>? createdAt,
+    Value<int>? revision,
     Value<DateTime>? updatedAt,
   }) {
     return SavedGamesCompanion(
@@ -455,6 +498,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
       moveCount: moveCount ?? this.moveCount,
       result: result ?? this.result,
       createdAt: createdAt ?? this.createdAt,
+      revision: revision ?? this.revision,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -485,6 +529,9 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -501,6 +548,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
           ..write('moveCount: $moveCount, ')
           ..write('result: $result, ')
           ..write('createdAt: $createdAt, ')
+          ..write('revision: $revision, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -526,6 +574,7 @@ typedef $$SavedGamesTableCreateCompanionBuilder = SavedGamesCompanion Function({
   required int moveCount,
   required String result,
   required DateTime createdAt,
+  Value<int> revision,
   required DateTime updatedAt,
 });
 typedef $$SavedGamesTableUpdateCompanionBuilder = SavedGamesCompanion Function({
@@ -536,6 +585,7 @@ typedef $$SavedGamesTableUpdateCompanionBuilder = SavedGamesCompanion Function({
   Value<int> moveCount,
   Value<String> result,
   Value<DateTime> createdAt,
+  Value<int> revision,
   Value<DateTime> updatedAt,
 });
 
@@ -585,6 +635,11 @@ class $$SavedGamesTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -638,6 +693,11 @@ class $$SavedGamesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -673,6 +733,9 @@ class $$SavedGamesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -716,6 +779,7 @@ class $$SavedGamesTableTableManager
                 Value<int> moveCount = const Value.absent(),
                 Value<String> result = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<int> revision = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => SavedGamesCompanion(
                 id: id,
@@ -725,6 +789,7 @@ class $$SavedGamesTableTableManager
                 moveCount: moveCount,
                 result: result,
                 createdAt: createdAt,
+                revision: revision,
                 updatedAt: updatedAt,
               ),
           createCompanionCallback:
@@ -736,6 +801,7 @@ class $$SavedGamesTableTableManager
                 required int moveCount,
                 required String result,
                 required DateTime createdAt,
+                Value<int> revision = const Value.absent(),
                 required DateTime updatedAt,
               }) => SavedGamesCompanion.insert(
                 id: id,
@@ -745,6 +811,7 @@ class $$SavedGamesTableTableManager
                 moveCount: moveCount,
                 result: result,
                 createdAt: createdAt,
+                revision: revision,
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
