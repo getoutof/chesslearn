@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import 'helpers/app.dart';
+import 'scenarios/computer.dart';
 import 'scenarios/engine.dart';
 import 'scenarios/history.dart';
 import 'scenarios/hotseat.dart';
@@ -43,6 +44,7 @@ void main() {
     'Stockfish — расчёт, отмена и повторный запуск',
     (_) => checkEngine(),
   );
+  computerScenarios();
   menuScenarios();
   hotseatScenarios();
   historyScenarios();
