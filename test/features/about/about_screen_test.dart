@@ -42,6 +42,10 @@ void main() {
     registerLicenses();
 
     final entries = await LicenseRegistry.licenses.toList();
+    expect(
+      entries.expand((e) => e.packages),
+      containsAll(['Stockfish 19 Light', 'NNUE nn-61e7af4bb97d.nnue']),
+    );
     final app = entries.singleWhere((e) => e.packages.contains('ChessLearn'));
     final text = app.paragraphs.map((p) => p.text).join('\n');
     expect(text, contains('GNU GENERAL PUBLIC LICENSE'));

@@ -47,6 +47,8 @@ dependencies:
   drift_flutter: ^0.3.1
   # Системное окно «Поделиться» — отправить PGN партии.
   share_plus: ^13.3.1
+  # Stockfish 19 с компактной встроенной сетью NNUE через FFI.
+  multistockfish: 0.7.1
 
 dev_dependencies:
   flutter_test:

@@ -10,8 +10,8 @@
 | Flutter | Фреймворк | BSD-3-Clause | https://github.com/flutter/flutter |
 | flutter-chessground | Шахматная доска (UI) | GPL-3.0 | https://github.com/lichess-org/flutter-chessground |
 | dartchess | Правила шахмат, FEN/PGN | GPL-3.0 | https://github.com/lichess-org/dartchess |
-| Stockfish | Шахматный движок | GPL-3.0 | https://github.com/official-stockfish/Stockfish |
-| multistockfish | Обёртка Stockfish для Flutter | GPL-3.0 | https://github.com/lichess-org/dart-multistockfish |
+| Stockfish 19 Light (multistockfish_light 0.2.1) | Шахматный движок | GPL-3.0 | https://github.com/official-stockfish/Stockfish |
+| multistockfish 0.7.1 | Обёртка Stockfish для Flutter | GPL-3.0 | https://github.com/lichess-org/dart-multistockfish |
 | package_info_plus | Версия приложения на экране «О программе» | BSD-3-Clause | https://github.com/fluttercommunity/plus_plugins |
 | url_launcher | Открытие ссылок (исходный код, текст лицензии) в браузере | BSD-3-Clause | https://github.com/flutter/packages |
 | drift, drift_flutter | База сохранённых партий | MIT | https://github.com/simolus3/drift |
@@ -30,6 +30,7 @@
 
 | Ассет | Источник | Автор | Лицензия |
 |---|---|---|---|
+| NNUE nn-61e7af4bb97d.nnue | [Fishtest](https://tests.stockfishchess.org/api/nn/nn-61e7af4bb97d.nnue) | Stockfish | [CC0 1.0](https://github.com/official-stockfish/fishtest/blob/master/server/fishtest/templates/nn_upload.html.j2) |
 | Фигуры cburnett (используем) | пакет `chessground` | [Colin M.L. Burnett](https://en.wikipedia.org/wiki/User:Cburnett) | GPL-2.0-or-later ([lila COPYING.md](https://github.com/lichess-org/lila/blob/master/COPYING.md)) |
 
 `chessground` включает в приложение **все** свои наборы фигур (~10 МБ), в том числе наборы под
