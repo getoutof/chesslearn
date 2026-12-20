@@ -23,7 +23,7 @@
 | `.gitignore` | Что не попадает в git | мы (основа от Flutter) | да | нет |
 | `.github/workflows/ci.yml` | CI: проверки (актуальность сгенерированного кода, формат, анализ, тесты, язык комментариев), сборка Android (dev) и iOS (dev, prod), интеграционные тесты на Android-эмуляторе и iOS-симуляторе (скриншоты — в артефактах). Имена jobs — обязательные проверки для `main`: переименовали job — обновите защиту ветки | мы | да | собирает оба |
 | `integration_test/` | Интеграционные тесты: запускаются на эмуляторе или устройстве, а не на хосте, как `test/` | мы | да | dev |
-| `test_driver/integration_test.dart` | Драйвер для `flutter drive`: запускает `integration_test/` и сохраняет скриншоты в `screenshots/` (не в git) | мы | редко | нет |
+| `test_driver/integration_test.dart` | Драйвер для `flutter drive`: запускает `integration_test/`, сверяет версию на устройстве с `pubspec.yaml` и сохраняет скриншоты в `screenshots/` (не в git) | мы | редко | нет |
 | `tool/android_e2e.sh`, `tool/test_android_e2e.sh` | Запуск Android E2E на Linux, ограничение ожидания VM Service и тесты сценариев сбоя | мы | да | dev |
 | `.githooks/`, `tool/setup.sh` | Локальные проверки Git через `core.hooksPath` в конфигурации клона. Установка по желанию, инструкции в [CONTRIBUTING.md](../CONTRIBUTING.md#локальные-проверки) | мы | да | нет |
 | `tool/check.sh`, `tool/test_hooks.sh` | Общие проверки и тесты хуков во временном репозитории. Тесты хуков входят в CI | мы | да | нет |

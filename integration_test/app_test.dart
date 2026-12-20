@@ -9,6 +9,7 @@ import 'package:integration_test/integration_test.dart';
 import 'helpers/app.dart';
 import 'scenarios/history.dart';
 import 'scenarios/hotseat.dart';
+import 'scenarios/menu.dart';
 import 'scenarios/saved_games.dart';
 
 /// Все интеграционные тесты — одним файлом: `flutter drive` собирает и
@@ -37,6 +38,7 @@ void main() {
     await screenshot(tester, '03-hotseat-e4');
   });
 
+  menuScenarios();
   hotseatScenarios();
   historyScenarios();
   // Последним: «Поделиться» оставляет открытым системное окно.
