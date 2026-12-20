@@ -2,6 +2,7 @@ import 'package:chesslearn/src/core/database.dart';
 import 'package:chesslearn/src/features/game/game.dart';
 import 'package:chesslearn/src/features/saved_games/saved_games_repository.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/test_container.dart';
@@ -18,6 +19,46 @@ void main() {
     db = createTestDatabase();
     now = DateTime(2026, 10, 23, 12);
     repository = SavedGamesRepository(db, clock: () => now);
+  });
+
+  test('порядок в одну секунду учитывает и вставки, и изменения', () async {
+    final a = await repository.create(_play(const Game(), ['e2e4']));
+    final b = await repository.create(_play(const Game(), ['d2d4']));
+    for (final id in [b, a, b]) {
+      await repository.update(id, await repository.load(id));
+      expect((await repository.lastUnfinished())?.id, id);
+      expect((await repository.watchAll().first).first.id, id);
+    }
+  });
+
+  test('переход со схемы 1 сохраняет PGN, позицию и заголовки', () async {
+    final legacy = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.execute('''
+        CREATE TABLE saved_games (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, pgn TEXT NOT NULL,
+          headers TEXT NOT NULL, ply INTEGER NOT NULL, move_count INTEGER NOT NULL,
+          result TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+        );
+        INSERT INTO saved_games VALUES
+          (7, '1. e4 e5 *', '{"White":"Ada"}', 1, 2, '*', 1, 1),
+          (9, '1. d4 *', '{}', 1, 1, '*', 1, 1);
+        PRAGMA user_version = 1;
+      ''');
+        },
+      ),
+    );
+    addTearDown(legacy.close);
+    final repo = SavedGamesRepository(legacy);
+    expect((await repo.lastUnfinished())?.id, 9);
+    final game = await repo.load(7);
+    expect(game.ply, 1);
+    expect(game.canRedo, isTrue);
+    expect(await repo.pgn(7), '1. e4 e5 *');
+    await repo.update(7, game.redo());
+    expect((await repo.lastUnfinished())?.id, 7);
+    expect(await repo.pgn(7), contains('[White "Ada"]'));
   });
 
   test('сохранённая партия загружается на том же ходу', () async {
