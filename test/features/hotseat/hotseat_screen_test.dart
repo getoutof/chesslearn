@@ -1,3 +1,4 @@
+import 'package:chesslearn/src/core/database.dart';
 import 'package:chesslearn/src/features/game/game.dart';
 import 'package:chesslearn/src/features/game/game_controller.dart';
 import 'package:chesslearn/src/features/hotseat/board_orientation.dart';
@@ -54,6 +55,24 @@ Chessboard _board(WidgetTester tester) =>
     tester.widget<Chessboard>(find.byType(Chessboard));
 
 void main() {
+  testWidgets('при ошибке записи можно повторить сохранение', (tester) async {
+    final c = await _pump(tester);
+    final db = c.read(databaseProvider);
+    await db.customStatement(
+      "CREATE TRIGGER broken BEFORE INSERT ON saved_games BEGIN SELECT RAISE(FAIL, 'test'); END",
+    );
+    await _playUci(tester, 'e2', 'e4');
+    expect(tester.takeException(), isNotNull);
+    await tester.pumpAndSettle();
+    final retry = find.text('Не удалось сохранить. Повторить');
+    expect(retry, findsOneWidget);
+    await db.customStatement('DROP TRIGGER broken');
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(retry, findsNothing);
+    expect((await db.select(db.savedGames).getSingle()).ply, 1);
+  });
+
   testWidgets('ход на доске попадает в партию', (tester) async {
     final container = await _pump(tester);
 
