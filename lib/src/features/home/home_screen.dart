@@ -6,6 +6,7 @@ import '../computer/computer_screen.dart';
 import '../hotseat/hotseat_screen.dart';
 import '../placeholder/placeholder_screen.dart';
 import '../saved_games/saved_games_screen.dart';
+import '../training/training_screen.dart';
 
 /// Главное меню: режимы игры и служебные разделы.
 class HomeScreen extends StatelessWidget {
@@ -40,9 +41,8 @@ class HomeScreen extends StatelessWidget {
             _MenuItem(
               icon: Icons.school,
               title: 'Обучение',
-              subtitle: 'Подсказки лучших ходов и разбор ошибок',
-              builder: (_) =>
-                  const PlaceholderScreen(title: 'Обучение', issue: 13),
+              subtitle: 'Три лучших хода и варианты продолжения',
+              builder: (_) => const TrainingScreen(),
             ),
             _MenuItem(
               icon: Icons.history_edu,

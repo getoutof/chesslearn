@@ -1,5 +1,6 @@
 import 'package:chesslearn/src/features/game/game.dart';
 import 'package:chesslearn/src/features/engine/stockfish_engine.dart';
+import 'package:chesslearn/src/features/training/hints.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,6 +26,14 @@ Future<void> checkEngine() async {
       Setup.parseFen('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1'),
     );
     expect((await engine.search(mate, depth: 1))!.move, isNull);
+    final forced = Chess.fromSetup(
+      Setup.parseFen('7k/8/5K2/8/8/8/8/7R b - - 0 1'),
+    );
+    expect((await analyse(engine, forced)).single.move, Move.parse('h8g8'));
+    final winning = Chess.fromSetup(
+      Setup.parseFen('7k/8/5KQ1/8/8/8/8/8 w - - 0 1'),
+    );
+    expect((await analyse(engine, winning)).first.score, 'Мат в 1');
     await _levels(engine);
     await _playToEnd(engine);
   } finally {
