@@ -253,7 +253,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
                       'Оценка для ${game.turn == Side.white ? 'белых' : 'чёрных'}',
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
-                    for (final (i, hint) in hints.indexed)
+                    for (final (i, hint) in hints.indexed) ...[
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 5),
                         child: Row(
@@ -280,6 +280,15 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
                           ],
                         ),
                       ),
+                      if (hint.motifs.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 28, bottom: 6),
+                          child: Text(
+                            hint.motifs.map((m) => m.text).join(' '),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                    ],
                   ] else if (!busy && !failed)
                     const Text(
                       'Сделайте ход или запросите подсказку для текущей позиции.',
