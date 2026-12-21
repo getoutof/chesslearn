@@ -24,7 +24,7 @@ Future<void> checkHints(
   expect(arrows, hasLength(count));
   expect(arrows.map((a) => a.color).toSet(), hasLength(count));
   final rows = find.byType(HintRow, skipOffstage: false);
-  expect(rows, hasLength(count));
+  expect(rows, findsNWidgets(count));
   for (var i = 0; i < count; i++) {
     final row = rows.at(i);
     final badge = tester.widget<CircleAvatar>(
