@@ -10,6 +10,7 @@ import '../engine/stockfish_engine.dart';
 import '../game/game.dart';
 import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
+import '../review/review_screen.dart';
 import 'beginner.dart';
 
 /// Собственная партия, чтобы не сбрасывать доску режима «Игра вдвоём».
@@ -197,6 +198,14 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
             ),
           ),
         ),
+        if (result != null && game.ply > 0)
+          ReviewButton(
+            game,
+            prepare: () {
+              _stop();
+              return closing;
+            },
+          ),
         if (failed && result == null)
           TextButton(onPressed: _reply, child: const Text('Повторить')),
         if (result == null)

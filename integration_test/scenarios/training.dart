@@ -63,6 +63,36 @@ void trainingScenarios() {
     await screenshot(tester, 'training-blunder');
     await playMoves(tester, ['d8h4']);
     await waitFor('Лучший ход');
+    final original = container.read(trainingProvider);
+    await tester.tap(find.text('Разбор партии'));
+    final timer = Stopwatch()..start();
+    while (find.text('2. g4').evaluate().isEmpty &&
+        timer.elapsed < const Duration(seconds: 15)) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Шансы белых на победу'), findsOneWidget);
+    await screenshot(tester, 'game-review');
+    await tester.tap(find.text('2. g4'));
+    await tester.pumpAndSettle();
+    expect(board(tester).shapes, isEmpty);
+    await playMoves(tester, ['g2g4']);
+    expect(find.textContaining('Попробуйте ещё раз'), findsOneWidget);
+    await tester.tap(find.text('Показать лучший ход'));
+    await tester.pumpAndSettle();
+    final arrow = board(tester).shapes.single as Arrow;
+    final best = NormalMove(from: arrow.orig, to: arrow.dest);
+    expect(original.goTo(2).isLegal(best), isTrue);
+    await screenshot(tester, 'game-practice');
+    await tester.tap(find.text('Повторить'));
+    await tester.pumpAndSettle();
+    await playMoves(tester, [best.uci]);
+    expect(find.textContaining('Верно!'), findsOneWidget);
+    for (var i = 0; i < 2; i++) {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    expect(container.read(trainingProvider), same(original));
     await tester.tap(find.widgetWithText(ChoiceChip, 'g4'));
     await tester.pumpAndSettle();
     await waitFor('Зевок');
