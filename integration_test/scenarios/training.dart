@@ -1,6 +1,7 @@
 import 'package:chesslearn/src/features/training/training_screen.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/material.dart' show ChoiceChip;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/app.dart';
@@ -62,7 +63,7 @@ void trainingScenarios() {
     await screenshot(tester, 'training-blunder');
     await playMoves(tester, ['d8h4']);
     await waitFor('Лучший ход');
-    await tester.tap(find.text('g4'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'g4'));
     await tester.pumpAndSettle();
     await waitFor('Зевок');
     await container.read(trainingProvider.notifier).saved;
