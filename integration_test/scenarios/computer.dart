@@ -37,9 +37,12 @@ void computerScenarios() {
     await tap('Сдаться');
     await tap('Новая партия');
     await tap('Чёрные');
+    await tap('Для новичков');
+    await screenshot(tester, 'computer-beginner');
     await tap('Начать партию');
     expect(board(tester).orientation, Side.black);
     await reply(1);
+    expect(find.text('Stockfish · для новичков'), findsOneWidget);
     await tap('Сдаться');
     await tap('Новая партия');
     await tester.tap(find.text('Начать партию'));
