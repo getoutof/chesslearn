@@ -22,7 +22,7 @@ class HomeScreen extends StatelessWidget {
             _MenuItem(
               icon: Icons.computer,
               title: 'Игра с компьютером',
-              subtitle: 'Stockfish · уровни от 0 до 20',
+              subtitle: 'Для новичков и уровни Stockfish от 0 до 20',
               builder: (_) => const ComputerScreen(),
             ),
             _MenuItem(

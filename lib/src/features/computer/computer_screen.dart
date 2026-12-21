@@ -10,6 +10,7 @@ import '../engine/stockfish_engine.dart';
 import '../game/game.dart';
 import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
+import 'beginner.dart';
 
 /// Собственная партия, чтобы не сбрасывать доску режима «Игра вдвоём».
 final computerGameProvider = NotifierProvider<GameController, Game>(
@@ -26,6 +27,7 @@ class ComputerScreen extends ConsumerStatefulWidget {
 class _ComputerScreenState extends ConsumerState<ComputerScreen> {
   Side side = Side.white;
   int skill = 5;
+  bool beginner = false;
   bool playing = false;
   bool failed = false;
   int generation = 0;
@@ -74,11 +76,13 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
       ));
       if (!mounted || id != generation) return;
       final moveTime = Duration(milliseconds: 100 + skill * 50);
-      final result = await engine
-          .search(game.position, skill: skill, moveTime: moveTime)
-          .timeout(const Duration(seconds: 10));
+      final search = beginner
+          ? beginnerMove(engine, game.position)
+          : engine
+                .search(game.position, skill: skill, moveTime: moveTime)
+                .then((result) => result?.move);
+      final move = await search.timeout(const Duration(seconds: 10));
       if (!mounted || id != generation) return;
-      final move = result?.move;
       if (move == null || !game.isLegal(move)) {
         throw StateError('Некорректный ход');
       }
@@ -125,17 +129,27 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
           onSelectionChanged: (value) => setState(() => side = value.single),
         ),
         const SizedBox(height: 32),
-        Text('Уровень сложности: $skill', style: theme.titleMedium),
-        Slider(
-          value: skill.toDouble(),
-          max: 20,
-          divisions: 20,
-          onChanged: (value) => setState(() => skill = value.round()),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Для новичков'),
+          value: beginner,
+          onChanged: (value) => setState(() => beginner = value),
         ),
-        const Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [Text('0 · Легче'), Text('20 · Сложнее')],
-        ),
+        if (beginner)
+          const Text('Компьютер просчитывает меньше ходов и иногда ошибается.')
+        else ...[
+          Text('Уровень сложности: $skill', style: theme.titleMedium),
+          Slider(
+            value: skill.toDouble(),
+            max: 20,
+            divisions: 20,
+            onChanged: (value) => setState(() => skill = value.round()),
+          ),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [Text('0 · Легче'), Text('20 · Сложнее')],
+          ),
+        ],
         const SizedBox(height: 32),
         FilledButton(
           onPressed: () {
@@ -157,7 +171,9 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
     final human = game.turn == side && result == null;
     return Column(
       children: [
-        Text('Stockfish · уровень $skill'),
+        Text(
+          beginner ? 'Stockfish · для новичков' : 'Stockfish · уровень $skill',
+        ),
         const SizedBox(height: 8),
         Text(
           result != null

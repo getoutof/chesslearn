@@ -27,6 +27,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Начать партию'), findsOneWidget);
     expect(tester.widget<Slider>(find.byType(Slider)).divisions, 20);
+    await _open(tester, 'Для новичков');
+    expect(find.byType(Slider), findsNothing);
+    await _open(tester, 'Для новичков');
+    expect(tester.widget<Slider>(find.byType(Slider)).value, 5);
   });
   testWidgets('«Игра вдвоём» открывает доску, «назад» возвращает в меню', (
     tester,
