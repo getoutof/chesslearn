@@ -15,6 +15,7 @@ class BoardView extends StatefulWidget {
     super.key,
     required this.position,
     this.lastMove,
+    this.arrows = const {},
     this.orientation = Side.white,
     this.playerSide = PlayerSide.both,
     this.onMove,
@@ -22,6 +23,7 @@ class BoardView extends StatefulWidget {
 
   final Position position;
   final Move? lastMove;
+  final Set<Arrow> arrows;
 
   /// Чьи фигуры внизу.
   final Side orientation;
@@ -74,6 +76,7 @@ class _BoardViewState extends State<BoardView> {
       builder: (context, constraints) => Chessboard(
         size: constraints.biggest.shortestSide,
         controller: _controller,
+        shapes: widget.arrows,
         orientation: widget.orientation,
         onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
       ),

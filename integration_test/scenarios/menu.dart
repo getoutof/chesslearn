@@ -43,7 +43,7 @@ void menuScenarios() {
       'Игра с компьютером': null,
       HotseatScreen.title: null,
       SavedGamesScreen.title: null,
-      'Обучение': 13,
+      'Обучение': null,
       'Знаменитые партии': 21,
       'Настройки': 41,
       AboutScreen.title: null,

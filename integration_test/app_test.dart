@@ -13,6 +13,7 @@ import 'scenarios/history.dart';
 import 'scenarios/hotseat.dart';
 import 'scenarios/menu.dart';
 import 'scenarios/saved_games.dart';
+import 'scenarios/training.dart';
 
 /// Все интеграционные тесты — одним файлом: `flutter drive` собирает и
 /// ставит приложение на каждый файл заново, а сборка — самое долгое.
@@ -45,6 +46,7 @@ void main() {
     (_) => checkEngine(),
   );
   computerScenarios();
+  trainingScenarios();
   menuScenarios();
   hotseatScenarios();
   historyScenarios();
