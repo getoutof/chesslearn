@@ -12,12 +12,15 @@
 | dartchess | Правила шахмат, FEN/PGN | GPL-3.0 | https://github.com/lichess-org/dartchess |
 | Stockfish 19 Light (multistockfish_light 0.2.1) | Шахматный движок | GPL-3.0 | https://github.com/official-stockfish/Stockfish |
 | multistockfish 0.7.1 | Обёртка Stockfish для Flutter | GPL-3.0 | https://github.com/lichess-org/dart-multistockfish |
+| llamadart и llamadart_llama_cpp_flutter 0.35.0 | Запуск локальной модели | MIT | https://github.com/leehack/llamadart |
+| llama.cpp | Генерация текста на телефоне | MIT | https://github.com/ggml-org/llama.cpp |
+| file_selector | Выбор локальной модели | BSD-3-Clause | https://github.com/flutter/packages |
 | package_info_plus | Версия приложения на экране «О программе» | BSD-3-Clause | https://github.com/fluttercommunity/plus_plugins |
 | url_launcher | Открытие ссылок (исходный код, текст лицензии) в браузере | BSD-3-Clause | https://github.com/flutter/packages |
 | drift, drift_flutter | База сохранённых партий | MIT | https://github.com/simolus3/drift |
 | sqlite3 (Dart-пакет) | Доступ к SQLite, встраивает библиотеку SQLite в приложение | MIT | https://github.com/simolus3/sqlite3.dart |
 | SQLite | Встроенная база данных | Public domain | https://sqlite.org/copyright.html |
-| path_provider | Папка приложения для файла базы (через drift_flutter) | BSD-3-Clause | https://github.com/flutter/packages |
+| path_provider | Каталог базы и кэш локальной модели | BSD-3-Clause | https://github.com/flutter/packages |
 | share_plus | Окно «Поделиться» для PGN партии | BSD-3-Clause | https://github.com/fluttercommunity/plus_plugins |
 
 ## Данные

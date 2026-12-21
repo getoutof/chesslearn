@@ -12,6 +12,8 @@ import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
 import '../review/review_screen.dart';
 import '../game/move_history.dart';
+import 'explanation_dialog.dart';
+import 'explanations.dart';
 import 'hints.dart';
 import 'quality.dart';
 
@@ -36,6 +38,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
   bool failed = false;
   int generation = 0;
   Review review = Review();
+  final explanations = Explanations();
   bool reviewFailed = false;
 
   Widget? _marker(GameMove move) {
@@ -157,6 +160,18 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
           ],
         ),
         actions: [
+          if (hints.isNotEmpty)
+            IconButton(
+              tooltip: 'Почему этот ход?',
+              icon: const Icon(Icons.chat_bubble_outline),
+              onPressed: () {
+                final input = Explanation(hints, game.turn == Side.white);
+                showDialog<void>(
+                  context: context,
+                  builder: (_) => ExplanationDialog(explanations, input),
+                );
+              },
+            ),
           IconButton(
             tooltip: 'Отменить ход',
             icon: const Icon(Icons.undo),

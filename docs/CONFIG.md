@@ -176,7 +176,7 @@ Keystore и пароли хранятся вне репозитория, с ре
 | Версия | из `pubspec.yaml` (`version`) → `versionName`/`versionCode`, `CFBundleShortVersionString`/`CFBundleVersion` | |
 | Android minSdk / targetSdk / compileSdk | 24 / 36 / 36 (берутся из Flutter) | `flutter.minSdkVersion` и т.д. |
 | Android NDK | 28.2.13676358 (из Flutter) | `flutter.ndkVersion` |
-| iOS минимальная версия | 15.0 | `IPHONEOS_DEPLOYMENT_TARGET` |
+| iOS минимальная версия | 16.4 (требование llama.cpp) | `IPHONEOS_DEPLOYMENT_TARGET` |
 | Java / Kotlin JVM target | 17 | `android/app/build.gradle.kts` |
 | AGP / Kotlin / Gradle | 9.1.0 / 2.4.0 / 9.3.1 | `settings.gradle.kts`, `gradle-wrapper.properties` |
 
@@ -208,3 +208,21 @@ Keystore и пароли хранятся вне репозитория, с ре
 (SHA-256 `61e7af4bb97d51eeeb25d322916f86513b5cd3a827ce189c98c6e31946f99e5b`),
 обновить THIRD_PARTY.md и экран лицензий. Сценарий integration_test/scenarios/engine.dart
 запускает реальную библиотеку в общем наборе E2E.
+
+## Локальные пояснения
+
+В pubspec.yaml подключены llamadart и его пакет SwiftPM одной версии.
+Для Android выбран процессорный вариант llama.cpp, без LiteRT-LM.
+На iOS используется XCFramework с минимальной версией 16.4. Для сборки
+нужен доступ к релизам нативных библиотек на GitHub.
+
+В «Обучении» запросите подсказку и нажмите «Почему этот ход?».
+Без модели доступен базовый текст. Выберите локальную инструктивную модель
+в одном файле GGUF из доверенного источника. Для первого запуска подходит
+[SmolLM2-135M-Instruct Q4_K_M](https://huggingface.co/unsloth/SmolLM2-135M-Instruct-GGUF).
+Веса не входят в приложение. Учитывайте лицензию выбранной модели.
+Копия хранится в кэше приложения, система может её удалить. Нужна свободная
+память под файл и контекст. Никаких запросов к сервисам генерации нет.
+
+Модель выбирает русские формулировки в пределах грамматики из проверенных
+фактов Stockfish. Последние 32 ответа хранятся в памяти экрана обучения.
