@@ -1,6 +1,7 @@
 import 'package:chesslearn/src/features/training/training_screen.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/material.dart' show ChoiceChip;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/app.dart';
@@ -38,6 +39,33 @@ void trainingScenarios() {
     await checkArrows();
     await playMoves(tester, ['e7e5']);
     await checkArrows();
+    await container.read(trainingProvider.notifier).saved;
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('зевок, мат и переход к оценённому ходу', (tester) async {
+    final container = await launchApp(tester);
+    await openFromMenu(tester, 'Обучение');
+    Future<void> waitFor(String label) async {
+      final timer = Stopwatch()..start();
+      while (find.text(label).evaluate().isEmpty &&
+          timer.elapsed < const Duration(seconds: 12)) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+      expect(find.byTooltip(label), findsWidgets);
+    }
+
+    await playMoves(tester, ['f2f3', 'e7e5', 'g2g4']);
+    await waitFor('Зевок');
+    await screenshot(tester, 'training-blunder');
+    await playMoves(tester, ['d8h4']);
+    await waitFor('Лучший ход');
+    await tester.tap(find.widgetWithText(ChoiceChip, 'g4'));
+    await tester.pumpAndSettle();
+    await waitFor('Зевок');
     await container.read(trainingProvider.notifier).saved;
     await tester.pageBack();
     await tester.pumpAndSettle();

@@ -10,7 +10,9 @@ import '../engine/stockfish_engine.dart';
 import '../game/game.dart';
 import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
+import '../game/move_history.dart';
 import 'hints.dart';
+import 'quality.dart';
 
 final trainingProvider = NotifierProvider<GameController, Game>(
   GameController.new,
@@ -32,11 +34,35 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
   bool busy = false;
   bool failed = false;
   int generation = 0;
+  Review review = Review();
+  bool reviewFailed = false;
+
+  Widget? _marker(GameMove move) {
+    final mark = review.marks[move];
+    if (mark == null) return null;
+    final (icon, color) = switch (mark) {
+      Quality.best => (Icons.star, Colors.green),
+      Quality.excellent => (Icons.check_circle, Colors.teal),
+      Quality.inaccuracy => (Icons.help, Colors.amber.shade900),
+      Quality.mistake => (Icons.warning, Colors.deepOrange),
+      Quality.blunder => (Icons.cancel, Colors.red),
+    };
+    return Tooltip(
+      message: mark.label,
+      child: Icon(icon, size: 18, color: color),
+    );
+  }
+
   late final AppLifecycleListener lifecycle;
 
   @override
   void initState() {
     super.initState();
+    if (ref.read(trainingProvider).ply > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refresh(false);
+      });
+    }
     lifecycle = AppLifecycleListener(
       onPause: _close,
       onRestart: () => _refresh(always || busy),
@@ -60,31 +86,44 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
     final game = ref.read(trainingProvider);
     final id = ++generation;
     setState(() {
+      reviewFailed = false;
       hints = [];
       failed = false;
       busy = request && game.result == null;
     });
-    if (!busy && session == null) return;
+    if (!busy && game.ply == 0 && session == null) return;
     try {
       final engine = await (session ??= StockfishEngine.start());
       if (id != generation) return;
       await engine.cancel();
-      if (id != generation || !busy) return;
-      final result = await analyse(
-        engine,
-        game.position,
-      ).timeout(const Duration(seconds: 10));
       if (id != generation) return;
-      setState(() {
-        busy = false;
-        hints = result;
-        failed = result.isEmpty;
-      });
+      if (busy) {
+        final result = await analyse(
+          engine,
+          game.position,
+        ).timeout(const Duration(seconds: 10));
+        if (id != generation) return;
+        if (result.isNotEmpty) {
+          review.remember(
+            game.position,
+            result.first.move,
+            result.first.evaluation,
+          );
+        }
+        setState(() {
+          busy = false;
+          hints = result;
+          failed = result.isEmpty;
+        });
+      }
+      await review.update(engine, game, () => id == generation);
+      if (id == generation) setState(() {});
     } catch (error) {
       if (id != generation) return;
-      debugPrint('Ошибка подсказки: $error');
+      debugPrint('Ошибка анализа: $error');
       _close();
       setState(() {
+        reviewFailed = true;
         failed = busy;
         busy = false;
       });
@@ -96,9 +135,20 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
     final game = ref.watch(trainingProvider);
     final controller = ref.read(trainingProvider.notifier);
     final result = game.result;
+    final mark = game.ply == 0 ? null : review.marks[game.moves[game.ply - 1]];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Обучение'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Обучение'),
+            if (game.ply > 0)
+              Text(
+                mark?.label ?? (reviewFailed ? 'Нет оценки' : 'Оценка хода…'),
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Отменить ход',
@@ -112,6 +162,19 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
           ),
         ],
       ),
+      bottomNavigationBar: game.moves.isEmpty
+          ? null
+          : SafeArea(
+              top: false,
+              child: MoveList(
+                game: game,
+                marker: _marker,
+                onGoTo: (ply) {
+                  controller.goTo(ply);
+                  _refresh(always);
+                },
+              ),
+            ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, size) {
@@ -142,6 +205,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
                   Text('${result.title} · ${result.reason}'),
                   FilledButton(
                     onPressed: () {
+                      review = Review();
                       controller.start();
                       _refresh(always);
                     },
