@@ -176,7 +176,7 @@ Keystore и пароли хранятся вне репозитория, с ре
 | Версия | из `pubspec.yaml` (`version`) → `versionName`/`versionCode`, `CFBundleShortVersionString`/`CFBundleVersion` | |
 | Android minSdk / targetSdk / compileSdk | 24 / 36 / 36 (берутся из Flutter) | `flutter.minSdkVersion` и т.д. |
 | Android NDK | 28.2.13676358 (из Flutter) | `flutter.ndkVersion` |
-| iOS минимальная версия | 15.0 | `IPHONEOS_DEPLOYMENT_TARGET` |
+| iOS минимальная версия | 16.4 (требование llama.cpp) | `IPHONEOS_DEPLOYMENT_TARGET` |
 | Java / Kotlin JVM target | 17 | `android/app/build.gradle.kts` |
 | AGP / Kotlin / Gradle | 9.1.0 / 2.4.0 / 9.3.1 | `settings.gradle.kts`, `gradle-wrapper.properties` |
 
