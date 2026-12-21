@@ -84,6 +84,9 @@ class Game {
   /// Сдача или ничья по соглашению после последнего хода.
   final GameResult? _ending;
 
+  /// При разборе оцениваем доску до сдачи или соглашения о ничьей.
+  Game get forAnalysis => Game._(start, moves, ply);
+
   Position get position => ply == 0 ? start : moves[ply - 1].position;
   String get fen => position.fen;
   Side get turn => position.turn;

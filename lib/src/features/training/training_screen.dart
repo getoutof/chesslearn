@@ -10,6 +10,7 @@ import '../engine/stockfish_engine.dart';
 import '../game/game.dart';
 import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
+import '../review/review_screen.dart';
 import '../game/move_history.dart';
 import 'hints.dart';
 import 'quality.dart';
@@ -65,14 +66,20 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
     }
     lifecycle = AppLifecycleListener(
       onPause: _close,
-      onRestart: () => _refresh(always || busy),
+      onRestart: () {
+        if (ModalRoute.of(context)?.isCurrent == true) _refresh(always || busy);
+      },
     );
   }
 
-  void _close() {
+  Future<void> _close() async {
     generation++;
-    session?.then((engine) => engine.dispose(), onError: (Object _) {});
+    final previous = session;
     session = null;
+    await previous?.then<void>(
+      (engine) => engine.dispose(),
+      onError: (Object _) {},
+    );
   }
 
   @override
@@ -121,7 +128,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
     } catch (error) {
       if (id != generation) return;
       debugPrint('Ошибка анализа: $error');
-      _close();
+      unawaited(_close());
       setState(() {
         reviewFailed = true;
         failed = busy;
@@ -203,6 +210,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
               children: [
                 if (result != null) ...[
                   Text('${result.title} · ${result.reason}'),
+                  if (game.ply > 0) ReviewButton(game, prepare: _close),
                   FilledButton(
                     onPressed: () {
                       review = Review();

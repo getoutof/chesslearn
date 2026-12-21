@@ -8,6 +8,7 @@ import '../board/board_view.dart';
 import '../game/game.dart';
 import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
+import '../review/review_screen.dart';
 import '../game/move_history.dart';
 import 'board_orientation.dart';
 
@@ -175,6 +176,7 @@ class HotseatScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             MoveList(game: game, onGoTo: controller.goTo),
             HistoryButtons(game: game, onGoTo: controller.goTo),
+            if (game.result != null && game.ply > 0) ReviewButton(game),
             _EndButtons(
               enabled: game.result == null,
               onResign: () => _resign(context, ref),
