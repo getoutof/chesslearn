@@ -6,7 +6,14 @@ import 'game.dart';
 /// Ходы партии в строку: «1. e4 e5 2. Nf3». Текущий ход выделен и всегда
 /// виден; нажатие на ход переводит доску к позиции после него.
 class MoveList extends StatefulWidget {
-  const MoveList({super.key, required this.game, required this.onGoTo});
+  const MoveList({
+    super.key,
+    required this.game,
+    required this.onGoTo,
+    this.marker,
+  });
+
+  final Widget? Function(GameMove)? marker;
 
   final Game game;
 
@@ -65,6 +72,7 @@ class _MoveListState extends State<MoveList> {
                       ),
                     ChoiceChip(
                       key: index + 1 == game.ply ? _current : null,
+                      avatar: widget.marker?.call(move),
                       label: Text(move.san),
                       selected: index + 1 == game.ply,
                       showCheckmark: false,
