@@ -1,3 +1,4 @@
+import 'package:chesslearn/src/features/game/game.dart';
 import 'package:chesslearn/src/features/engine/stockfish_engine.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +25,8 @@ Future<void> checkEngine() async {
       Setup.parseFen('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1'),
     );
     expect((await engine.search(mate, depth: 1))!.move, isNull);
+    await _levels(engine);
+    await _playToEnd(engine);
   } finally {
     await engine.dispose();
   }
@@ -34,4 +37,36 @@ Future<void> checkEngine() async {
   } finally {
     await restarted.dispose();
   }
+}
+
+Future<Move> _move(StockfishEngine engine, Game game, int skill) async {
+  final move = await engine
+      .playAtLevel(game.position, skill)
+      .timeout(const Duration(seconds: 10));
+  expect(move, isNotNull, reason: 'Уровень $skill, позиция ${game.fen}');
+  expect(game.isLegal(move!), isTrue, reason: 'Уровень $skill, ход $move');
+  return move;
+}
+
+Future<void> _levels(StockfishEngine engine) async {
+  final times = <int>[];
+  for (var skill = 0; skill <= 20; skill++) {
+    final timer = Stopwatch()..start();
+    await _move(engine, const Game(), skill);
+    times.add(timer.elapsedMilliseconds);
+  }
+  // Нагрузка эмулятора меняется. Сравниваем медианы крайних групп,
+  // чтобы отдельная пауза планировщика не ломала проверку.
+  int median(int offset) => (times.sublist(offset, offset + 5)..sort())[2];
+  expect(median(0), lessThan(median(16)), reason: 'Время в мс: $times');
+}
+
+Future<void> _playToEnd(StockfishEngine engine) async {
+  var game = const Game();
+  // Обе стороны играют на быстром уровне. Ограничиваем зависший сценарий,
+  // не привязываясь к конкретному дебюту или победителю.
+  while (game.result == null && game.ply < 600) {
+    game = game.play(await _move(engine, game, 0));
+  }
+  expect(game.result, isNotNull, reason: 'Партия не завершена: ${game.fen}');
 }

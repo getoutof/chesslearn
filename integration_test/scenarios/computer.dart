@@ -1,5 +1,7 @@
 import 'package:chesslearn/src/features/computer/computer_screen.dart';
+import 'package:chesslearn/src/features/engine/stockfish_engine.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/app.dart';
@@ -48,9 +50,35 @@ void computerScenarios() {
     await tester.tap(find.text('Начать партию'));
     await tester.pump();
     expect(find.text('Компьютер думает…'), findsOneWidget);
+    // Передаём полную последовательность событий Flutter. Пока кадры
+    // отключены, ждём по реальным часам дольше задержки показа хода.
+    final lifecycle = tester.binding.handleAppLifecycleStateChanged;
+    lifecycle(AppLifecycleState.inactive);
+    lifecycle(AppLifecycleState.hidden);
+    lifecycle(AppLifecycleState.paused);
+    try {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      expect(container.read(computerGameProvider).ply, 0);
+    } finally {
+      lifecycle(AppLifecycleState.hidden);
+      lifecycle(AppLifecycleState.inactive);
+      lifecycle(AppLifecycleState.resumed);
+    }
+    await reply(1);
+    await tap('Сдаться');
+    await tap('Новая партия');
+    await tester.tap(find.text('Начать партию'));
+    await tester.pump();
+    expect(find.text('Компьютер думает…'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await controller.saved;
-    expect(find.text('Начать партию'), findsNothing);
+    expect(find.byType(ComputerScreen), findsNothing);
+    // В приложении допускается один движок. Новый запуск после выхода
+    // подтверждает, что предыдущая сессия освободилась.
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(computerGameProvider).ply, 0);
+    final engine = await StockfishEngine.start();
+    await engine.dispose().timeout(const Duration(seconds: 5));
   });
 }

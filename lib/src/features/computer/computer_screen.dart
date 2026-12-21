@@ -75,12 +75,9 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
         (_) => StockfishEngine.start(),
       ));
       if (!mounted || id != generation) return;
-      final moveTime = Duration(milliseconds: 100 + skill * 50);
       final search = beginner
           ? beginnerMove(engine, game.position)
-          : engine
-                .search(game.position, skill: skill, moveTime: moveTime)
-                .then((result) => result?.move);
+          : engine.playAtLevel(game.position, skill);
       final move = await search.timeout(const Duration(seconds: 10));
       if (!mounted || id != generation) return;
       if (move == null || !game.isLegal(move)) {
