@@ -87,6 +87,16 @@ class StockfishEngine {
     return search.future;
   }
 
+  /// Общий бюджет времени для экрана игры и проверки уровней на устройстве.
+  Future<Move?> playAtLevel(Position position, int skill) async {
+    final result = await search(
+      position,
+      skill: skill,
+      moveTime: Duration(milliseconds: 100 + skill * 50),
+    );
+    return result?.move;
+  }
+
   Future<void> cancel() async {
     final search = _search;
     if (search == null) return;
