@@ -12,6 +12,9 @@
 | dartchess | Правила шахмат, FEN/PGN | GPL-3.0 | https://github.com/lichess-org/dartchess |
 | Stockfish 19 Light (multistockfish_light 0.2.1) | Шахматный движок | GPL-3.0 | https://github.com/official-stockfish/Stockfish |
 | multistockfish 0.7.1 | Обёртка Stockfish для Flutter | GPL-3.0 | https://github.com/lichess-org/dart-multistockfish |
+| llamadart и llamadart_llama_cpp_flutter 0.35.0 | Запуск локальной модели | MIT | https://github.com/leehack/llamadart |
+| llama.cpp | Генерация текста на телефоне | MIT | https://github.com/ggml-org/llama.cpp |
+| file_selector и path_provider | Выбор файла и кэш приложения | BSD-3-Clause | https://github.com/flutter/packages |
 | package_info_plus | Версия приложения на экране «О программе» | BSD-3-Clause | https://github.com/fluttercommunity/plus_plugins |
 | url_launcher | Открытие ссылок (исходный код, текст лицензии) в браузере | BSD-3-Clause | https://github.com/flutter/packages |
 | drift, drift_flutter | База сохранённых партий | MIT | https://github.com/simolus3/drift |

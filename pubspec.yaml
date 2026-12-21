@@ -49,6 +49,11 @@ dependencies:
   share_plus: ^13.3.1
   # Stockfish 19 с компактной встроенной сетью NNUE через FFI.
   multistockfish: 0.7.1
+  # Локальная генерация с GGUF и выбор файла модели на устройстве.
+  llamadart: 0.35.0
+  llamadart_llama_cpp_flutter: 0.35.0
+  file_selector: ^1.1.0
+  path_provider: ^2.1.7
 
 dev_dependencies:
   flutter_test:
@@ -115,3 +120,10 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Для пояснений нужен только текстовый движок llama.cpp.
+hooks:
+  user_defines:
+    llamadart:
+      llamadart_native_runtimes: [llama_cpp]
+      llamadart_native_backends: [cpu]
