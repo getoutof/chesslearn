@@ -33,6 +33,12 @@ void trainingScenarios() {
     await tester.tap(find.text('Подсказка'));
     await checkArrows();
     await screenshot(tester, 'training-hints');
+    await tester.tap(find.byTooltip('Почему этот ход?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Stockfish рекомендует'), findsOneWidget);
+    await screenshot(tester, 'training-explanation');
+    await tester.tap(find.text('Закрыть'));
+    await tester.pumpAndSettle();
     await playMoves(tester, ['e2e4']);
     expect(board(tester).shapes, isEmpty);
     await tester.tap(find.text('Показывать всегда'));
