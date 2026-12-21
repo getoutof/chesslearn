@@ -2,12 +2,14 @@ import 'package:dartchess/dartchess.dart';
 
 import '../engine/stockfish_engine.dart';
 import '../engine/uci.dart';
+import 'tactics.dart';
 
 typedef Hint = ({
   NormalMove move,
   UciScore evaluation,
   String score,
   List<String> san,
+  List<Tactic> motifs,
 });
 
 String _score(UciScore score) {
@@ -46,6 +48,7 @@ List<Hint> makeHints(Position position, Iterable<UciInfo> lines) {
         move: line.moves.first as NormalMove,
         score: _score(line.score),
         evaluation: line.score,
+        motifs: tactics(position, line.moves.first as NormalMove, line.score),
         san: san,
       ));
     }

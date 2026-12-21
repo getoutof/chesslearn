@@ -8,6 +8,7 @@ import '../board/board_view.dart';
 import '../engine/stockfish_engine.dart';
 import '../game/game.dart';
 import '../training/quality.dart';
+import '../training/tactics.dart';
 
 class ReviewButton extends StatelessWidget {
   const ReviewButton(this.game, {super.key, this.prepare});
@@ -143,7 +144,7 @@ class _ReviewScreenState extends State<_ReviewScreen> {
                       context,
                       MaterialPageRoute<void>(
                         builder: (_) =>
-                            _Practice(node, review.bestAt(node.position)),
+                            _Practice(node, review.evaluationAt(node.position)),
                       ),
                     );
                   },
@@ -191,9 +192,9 @@ class _Chart extends CustomPainter {
 }
 
 class _Practice extends StatefulWidget {
-  const _Practice(this.game, this.best);
+  const _Practice(this.game, this.evaluation);
   final Game game;
-  final NormalMove best;
+  final Evaluation evaluation;
   @override
   State<_Practice> createState() => _PracticeState();
 }
@@ -206,7 +207,10 @@ class _PracticeState extends State<_Practice> {
   @override
   Widget build(BuildContext context) {
     final game = widget.game;
-    final best = widget.best;
+    final best = widget.evaluation.best;
+    final motifs = reveal
+        ? tactics(game.position, best, widget.evaluation.score)
+        : <Tactic>[];
     final san = game.position.makeSan(game.position.normalizeMove(best)).$2;
     return Scaffold(
       appBar: AppBar(title: const Text('Найдите ход сильнее')),
@@ -240,9 +244,17 @@ class _PracticeState extends State<_Practice> {
                 ),
               ),
             ),
-            if (reveal)
-              Text('${solved ? "Верно!" : "Лучший ход:"} $san')
-            else if (tries > 0)
+            if (reveal) ...[
+              Text('${solved ? "Верно!" : "Лучший ход:"} $san'),
+              if (motifs.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    motifs.map((m) => m.text).join(' '),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+            ] else if (tries > 0)
               const Text('Есть ход сильнее. Попробуйте ещё раз.'),
             TextButton(
               onPressed: () => setState(() {

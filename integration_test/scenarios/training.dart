@@ -61,6 +61,17 @@ void trainingScenarios() {
     await playMoves(tester, ['f2f3', 'e7e5', 'g2g4']);
     await waitFor('Зевок');
     await screenshot(tester, 'training-blunder');
+    await tester.tap(find.text('Подсказка'));
+    final hintTimer = Stopwatch()..start();
+    final mate = find.textContaining('Мат в один ход.');
+    while (mate.evaluate().isEmpty &&
+        hintTimer.elapsed < const Duration(seconds: 10)) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(mate, findsOneWidget);
+    expect(find.text('Qh4#'), findsOneWidget);
+    await tester.pumpAndSettle();
+    await screenshot(tester, 'training-tactics');
     await playMoves(tester, ['d8h4']);
     await waitFor('Лучший ход');
     final original = container.read(trainingProvider);

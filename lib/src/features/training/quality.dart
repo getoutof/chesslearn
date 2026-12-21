@@ -76,7 +76,7 @@ class Review {
     return values;
   }
 
-  NormalMove bestAt(Position position) => _positions[position.fen]!.best;
+  Evaluation evaluationAt(Position position) => _positions[position.fen]!;
 
   void remember(Position position, NormalMove move, UciScore score) {
     _positions[position.fen] = (best: move, score: score);
