@@ -11,6 +11,12 @@ void registerLicenses() {
 
 Stream<LicenseEntry> _licenses() async* {
   yield const LicenseEntryWithLineBreaks(
+    ['Партии мастеров'],
+    'Lichess Broadcasts, Tata Steel Masters и Challengers 2024. '
+    'Выборка без аннотаций и части тегов. https://database.lichess.org/#broadcasts \n'
+    'CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/',
+  );
+  yield const LicenseEntryWithLineBreaks(
     ['Дебюты ECO'],
     'Lichess и участники chess-openings. CC0 1.0. '
     'https://github.com/lichess-org/chess-openings/blob/master/COPYING.txt',

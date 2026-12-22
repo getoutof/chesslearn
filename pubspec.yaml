@@ -90,6 +90,7 @@ flutter:
   assets:
     - LICENSE
     - assets/openings.tsv
+    - assets/masters.pgn
 
   # To add assets to your application, add an assets section, like this:
   # assets:
