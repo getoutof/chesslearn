@@ -30,6 +30,26 @@ void hotseatScenarios() {
       await tester.tap(label);
       await tester.pumpAndSettle();
       expect(find.textContaining('Sicilian Defense'), findsOneWidget);
+      await tester.tap(find.text('Партии мастеров'));
+      await tester.pumpAndSettle();
+      timer.reset();
+      while (find.text('Подготовка подборки…').evaluate().isNotEmpty &&
+          timer.elapsed < const Duration(seconds: 45)) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Nf3 · 14'), findsOneWidget);
+      expect(find.text('c3 · 1'), findsOneWidget);
+      await screenshot(tester, 'masters');
+      await tester.tap(find.byType(ListTile).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Вернуть ход'));
+      await tester.pumpAndSettle();
+      await screenshot(tester, 'masters-replay');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Закрыть'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Отменить ход'));
