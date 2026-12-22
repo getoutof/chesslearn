@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:chesslearn/src/core/position_key.dart';
 import 'package:dartchess/dartchess.dart' show Chess, Position;
 
 /// Собирает локальный индекс из пяти таблиц chess-openings.
@@ -27,7 +28,7 @@ Future<void> main(List<String> args) async {
         }
         position = position.play(move);
       }
-      final epd = position.fen.split(' ').take(4).join(' ');
+      final epd = positionKey(position);
       if (entries.containsKey(epd)) {
         throw FormatException('Повтор позиции $epd: $row');
       }

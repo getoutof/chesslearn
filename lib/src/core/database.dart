@@ -40,7 +40,33 @@ class _HeadersConverter extends TypeConverter<Map<String, String>, String> {
   String toSql(Map<String, String> value) => jsonEncode(value);
 }
 
-@DriftDatabase(tables: [SavedGames])
+/// Партии справочника храним отдельно от пользовательских сохранений.
+class HistoricalGames extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get white => text()();
+  TextColumn get black => text()();
+  IntColumn get year => integer().nullable()();
+  TextColumn get event => text()();
+  TextColumn get result => text()();
+  TextColumn get pgn => text()();
+}
+
+/// Составной ключ позволяет искать по префиксу EPD без второго индекса.
+/// При повторении позиции запоминаем первое вхождение в партию.
+class PositionEntries extends Table {
+  TextColumn get epd => text()();
+  IntColumn get gameId =>
+      integer().references(HistoricalGames, #id, onDelete: KeyAction.cascade)();
+  IntColumn get ply => integer()();
+
+  @override
+  Set<Column> get primaryKey => {epd, gameId};
+
+  @override
+  bool get withoutRowId => true;
+}
+
+@DriftDatabase(tables: [SavedGames, HistoricalGames, PositionEntries])
 class AppDatabase extends _$AppDatabase {
   /// [executor] — для тестов (база в памяти); по умолчанию — файл
   /// `chesslearn.sqlite` в папке приложения.
@@ -48,12 +74,17 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'chesslearn'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.addColumn(savedGames, savedGames.revision);
+      if (from < 3) {
+        await m.createTable(historicalGames);
+        await m.createTable(positionEntries);
+      }
     },
   );
 }
