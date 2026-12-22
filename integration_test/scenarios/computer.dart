@@ -1,3 +1,4 @@
+import 'package:chessground/chessground.dart' show Arrow;
 import 'package:chesslearn/src/features/computer/computer_screen.dart';
 import 'package:chesslearn/src/features/engine/stockfish_engine.dart';
 import 'package:dartchess/dartchess.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/app.dart';
+import '../helpers/hints.dart';
 
 void computerScenarios() {
   testWidgets('игра с компьютером за оба цвета и выход во время расчёта', (
@@ -33,9 +35,22 @@ void computerScenarios() {
     await openFromMenu(tester, 'Игра с компьютером');
     await screenshot(tester, 'computer-settings');
     await tap('Начать партию');
-    await playMoves(tester, ['e2e4']);
+    await tapSquare(tester, 'e2');
+    await tester.tapAt(squareCenter(tester, 'e4'));
+    await tester.pump();
+    expect(find.text('Компьютер думает…'), findsOneWidget);
+    await tester.tap(find.text('Подсказка'));
+    await tester.pump();
+    expect(find.text('После ответа'), findsOneWidget);
     await reply(2);
+    final game = container.read(computerGameProvider);
+    await checkHints(tester, game.position);
+    expect(container.read(computerGameProvider), same(game));
     await screenshot(tester, 'computer-game');
+    final arrow = board(tester).shapes.first as Arrow;
+    await playMoves(tester, [NormalMove(from: arrow.orig, to: arrow.dest).uci]);
+    await reply(4);
+    expect(board(tester).shapes, isEmpty);
     await tap('Сдаться');
     await tap('Новая партия');
     await tap('Чёрные');

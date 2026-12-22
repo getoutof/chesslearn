@@ -11,6 +11,8 @@ import '../game/game.dart';
 import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
 import '../review/review_screen.dart';
+import '../training/hint_row.dart';
+import '../training/hints.dart';
 import 'beginner.dart';
 
 /// Собственная партия, чтобы не сбрасывать доску режима «Игра вдвоём».
@@ -31,6 +33,8 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
   bool beginner = false;
   bool playing = false;
   bool failed = false;
+  bool hintRequested = false;
+  List<Hint> hints = [];
   int generation = 0;
   late final AppLifecycleListener lifecycle;
 
@@ -41,11 +45,16 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
   @override
   void initState() {
     super.initState();
-    lifecycle = AppLifecycleListener(onPause: _stop, onRestart: _reply);
+    lifecycle = AppLifecycleListener(
+      onPause: () => setState(_stop),
+      onRestart: _reply,
+    );
   }
 
   void _stop() {
     generation++;
+    hints = [];
+    hintRequested = false;
     final previous = session;
     session = null;
     if (previous != null) {
@@ -70,11 +79,16 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
     final game = ref.read(computerGameProvider);
     if (game.result != null || game.turn == side) return;
     final id = ++generation;
+    hints = [];
+    hintRequested = false;
     if (failed) setState(() => failed = false);
     try {
       final engine = await (session ??= closing.then(
         (_) => StockfishEngine.start(),
       ));
+      if (!mounted || id != generation) return;
+      // Если игрок сделал ход во время подсказки, сначала дожидаемся stop.
+      await engine.cancel();
       if (!mounted || id != generation) return;
       final search = beginner
           ? beginnerMove(engine, game.position)
@@ -87,6 +101,7 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
       await Future<void>.delayed(const Duration(milliseconds: 400));
       if (!mounted || id != generation) return;
       controller.play(move);
+      if (hintRequested) await _hint();
     } catch (error) {
       if (!mounted || id != generation) return;
       debugPrint('Ошибка расчёта Stockfish: $error');
@@ -95,9 +110,43 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
     }
   }
 
+  Future<void> _hint() async {
+    final game = ref.read(computerGameProvider);
+    if (game.result != null || failed) return;
+    setState(() => hintRequested = true);
+    // Во время ответа компьютера запрос ждёт новой позиции.
+    if (game.turn != side) return;
+    final id = ++generation;
+    try {
+      final engine = await (session ??= closing.then(
+        (_) => StockfishEngine.start(),
+      ));
+      if (!mounted || id != generation) return;
+      final lines = await analyse(
+        engine,
+        game.position,
+      ).timeout(const Duration(seconds: 10));
+      if (!mounted || id != generation) return;
+      if (lines.isEmpty) throw StateError('Нет вариантов');
+      setState(() {
+        hints = lines;
+        hintRequested = false;
+      });
+    } catch (error) {
+      if (!mounted || id != generation) return;
+      setState(_stop);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Не удалось получить подсказку')),
+      );
+    }
+  }
+
   void _play(Move move) {
     final game = ref.read(computerGameProvider);
     if (game.turn != side || !game.isLegal(move)) return;
+    hints = [];
+    hintRequested = false;
+    generation++;
     controller.play(move);
     _reply();
   }
@@ -189,6 +238,7 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
               position: game.position,
               lastMove: game.lastMove,
               orientation: side,
+              arrows: hintArrows(hints),
               playerSide: !human
                   ? PlayerSide.none
                   : side == Side.white
@@ -198,6 +248,16 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
             ),
           ),
         ),
+        if (human && hints.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (i, hint) in hints.indexed) HintRow(hint, i),
+              ],
+            ),
+          ),
         if (result != null && game.ply > 0)
           ReviewButton(
             game,
@@ -209,12 +269,28 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
         if (failed && result == null)
           TextButton(onPressed: _reply, child: const Text('Повторить')),
         if (result == null)
-          TextButton(
-            onPressed: () {
-              _stop();
-              controller.resign(side);
-            },
-            child: const Text('Сдаться'),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              if (!failed)
+                TextButton(
+                  onPressed: hintRequested ? null : _hint,
+                  child: Text(
+                    !hintRequested
+                        ? 'Подсказка'
+                        : human
+                        ? 'Расчёт…'
+                        : 'После ответа',
+                  ),
+                ),
+              TextButton(
+                onPressed: () {
+                  _stop();
+                  controller.resign(side);
+                },
+                child: const Text('Сдаться'),
+              ),
+            ],
           )
         else
           FilledButton(

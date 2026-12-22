@@ -1,3 +1,4 @@
+import 'package:chesslearn/src/features/game/game.dart';
 import 'package:chesslearn/src/features/training/training_screen.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
@@ -5,30 +6,28 @@ import 'package:flutter/material.dart' show ChoiceChip;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/app.dart';
+import '../helpers/hints.dart';
 
 void trainingScenarios() {
+  testWidgets('единственная легальная подсказка совпадает со стрелкой', (
+    tester,
+  ) async {
+    final container = await launchApp(tester);
+    final game = Game.fromFen('7k/8/5K2/8/8/8/8/7R b - - 0 1');
+    container.read(trainingProvider.notifier).start(game);
+    await openFromMenu(tester, 'Обучение');
+    await tester.tap(find.text('Подсказка'));
+    await checkHints(tester, game.position, count: 1);
+    expect(find.text('Kg8'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('подсказки по запросу и после смены позиции', (tester) async {
     final container = await launchApp(tester);
     await openFromMenu(tester, 'Обучение');
-    Future<void> checkArrows() async {
-      final timer = Stopwatch()..start();
-      while (board(tester).shapes.isEmpty &&
-          timer.elapsed < const Duration(seconds: 10)) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      await tester.pumpAndSettle();
-      final arrows = board(tester).shapes.cast<Arrow>();
-      expect(arrows.map((a) => a.color).toSet(), hasLength(3));
-      final position = container.read(trainingProvider).position;
-      for (final arrow in arrows) {
-        final move = NormalMove(from: arrow.orig, to: arrow.dest);
-        expect(position.isLegal(move), isTrue);
-        expect(
-          find.text(position.makeSan(move).$2, skipOffstage: false),
-          findsWidgets,
-        );
-      }
-    }
+    Future<void> checkArrows() =>
+        checkHints(tester, container.read(trainingProvider).position);
 
     await tester.tap(find.text('Подсказка'));
     await checkArrows();
