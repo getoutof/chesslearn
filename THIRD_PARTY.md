@@ -27,7 +27,7 @@
 
 | Компонент | Назначение | Лицензия | Ссылка |
 |---|---|---|---|
-| chess-openings | Названия дебютов (ECO) | CC0-1.0 | https://github.com/lichess-org/chess-openings |
+| chess-openings (авторы проекта Lichess и участники) | Названия и позиции дебютов ECO в assets/openings.tsv | CC0-1.0 | https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074 |
 
 ## Ассеты
 

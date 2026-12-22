@@ -14,6 +14,29 @@ void hotseatScenarios() {
       await openFromMenu(tester, HotseatScreen.title);
     }
 
+    testWidgets('дебют из встроенной базы и возврат по истории', (
+      tester,
+    ) async {
+      await start(tester);
+      await playMoves(tester, ['e2e4', 'c7c5']);
+      final label = find.text('B20 · Сицилианская защита');
+      final timer = Stopwatch()..start();
+      while (label.evaluate().isEmpty &&
+          timer.elapsed < const Duration(seconds: 5)) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(label, findsOneWidget);
+      await screenshot(tester, 'opening-sicilian');
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Sicilian Defense'), findsOneWidget);
+      await tester.tap(find.text('Закрыть'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Отменить ход'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('B00 ·'), findsOneWidget);
+    });
+
     Finder inDialog(String text) => find.descendant(
       of: find.byType(AlertDialog),
       matching: find.text(text),

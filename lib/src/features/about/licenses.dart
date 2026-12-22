@@ -10,6 +10,11 @@ void registerLicenses() {
 }
 
 Stream<LicenseEntry> _licenses() async* {
+  yield const LicenseEntryWithLineBreaks(
+    ['Дебюты ECO'],
+    'Lichess и участники chess-openings. CC0 1.0. '
+    'https://github.com/lichess-org/chess-openings/blob/master/COPYING.txt',
+  );
   yield LicenseEntryWithLineBreaks([
     'ChessLearn',
   ], await rootBundle.loadString('LICENSE'));
