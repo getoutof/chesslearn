@@ -10,6 +10,7 @@ import '../engine/stockfish_engine.dart';
 import '../game/game.dart';
 import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
+import '../openings/opening_label.dart';
 import '../review/review_screen.dart';
 import '../game/move_history.dart';
 import 'explanation_dialog.dart';
@@ -214,6 +215,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
             final panel = ListView(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               children: [
+                if (size.maxWidth > size.maxHeight) OpeningLabel(game),
                 if (result != null) ...[
                   Text('${result.title} · ${result.reason}'),
                   if (game.ply > 0) ReviewButton(game, prepare: _close),
@@ -287,6 +289,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
             }
             return Column(
               children: [
+                OpeningLabel(game),
                 Expanded(flex: 3, child: board),
                 Expanded(flex: 2, child: panel),
               ],

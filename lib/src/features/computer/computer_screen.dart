@@ -10,6 +10,7 @@ import '../engine/stockfish_engine.dart';
 import '../game/game.dart';
 import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
+import '../openings/opening_label.dart';
 import '../review/review_screen.dart';
 import '../training/hint_row.dart';
 import '../training/hints.dart';
@@ -232,6 +233,7 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
               : 'Компьютер думает…',
           style: Theme.of(context).textTheme.titleMedium,
         ),
+        OpeningLabel(game),
         Expanded(
           child: Center(
             child: BoardView(

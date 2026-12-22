@@ -8,6 +8,7 @@ import '../board/board_view.dart';
 import '../game/game.dart';
 import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
+import '../openings/opening_label.dart';
 import '../review/review_screen.dart';
 import '../game/move_history.dart';
 import 'board_orientation.dart';
@@ -144,6 +145,7 @@ class HotseatScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               child: _GameStatus(game),
             ),
+            OpeningLabel(game),
             ValueListenableBuilder<bool>(
               valueListenable: controller.saveFailed,
               builder: (context, failed, _) => failed
