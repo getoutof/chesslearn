@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/position_key.dart';
 import '../game/game.dart';
 
 typedef Opening = ({String code, String name});
@@ -33,7 +34,7 @@ class OpeningBook {
   final _keys = Expando<String>();
 
   Opening? at(Position position) {
-    final key = _keys[position] ??= position.fen.split(' ').take(4).join(' ');
+    final key = _keys[position] ??= positionKey(position);
     return _index[key];
   }
 
