@@ -1,7 +1,7 @@
 import 'package:chesslearn/src/features/about/about_screen.dart';
 import 'package:chesslearn/src/features/home/home_screen.dart';
 import 'package:chesslearn/src/features/hotseat/hotseat_screen.dart';
-import 'package:chesslearn/src/features/placeholder/placeholder_screen.dart';
+import 'package:chesslearn/src/features/settings/settings_screen.dart';
 import 'package:chesslearn/src/features/saved_games/saved_games_screen.dart';
 import 'package:chessground/chessground.dart';
 import 'package:flutter/material.dart';
@@ -68,18 +68,9 @@ void main() {
     expect(find.byType(AboutScreen), findsOneWidget);
   });
 
-  for (final (item, issue) in [('Настройки', 41)]) {
-    testWidgets('«$item» — заглушка со ссылкой на #$issue', (tester) async {
-      await _pump(tester);
-
-      await _open(tester, item);
-
-      final screen = tester.widget<PlaceholderScreen>(
-        find.byType(PlaceholderScreen),
-      );
-      expect(screen.title, item);
-      expect(screen.issue, issue);
-      expect(find.text('Задача #$issue'), findsOneWidget);
-    });
-  }
+  testWidgets('настройки открываются из меню', (tester) async {
+    await _pump(tester);
+    await _open(tester, 'Настройки');
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
 }

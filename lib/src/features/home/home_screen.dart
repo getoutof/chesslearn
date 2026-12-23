@@ -5,7 +5,7 @@ import '../about/about_screen.dart';
 import '../computer/computer_screen.dart';
 import '../history/classics_screen.dart';
 import '../hotseat/hotseat_screen.dart';
-import '../placeholder/placeholder_screen.dart';
+import '../settings/settings_screen.dart';
 import '../saved_games/saved_games_screen.dart';
 import '../training/training_screen.dart';
 
@@ -55,8 +55,7 @@ class HomeScreen extends StatelessWidget {
             _MenuItem(
               icon: Icons.settings,
               title: 'Настройки',
-              builder: (_) =>
-                  const PlaceholderScreen(title: 'Настройки', issue: 41),
+              builder: (_) => const SettingsScreen(),
             ),
             _MenuItem(
               icon: Icons.info_outline,

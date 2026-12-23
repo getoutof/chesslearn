@@ -13,6 +13,7 @@ import '../game/game_result_text.dart';
 import '../openings/opening_label.dart';
 import '../review/review_screen.dart';
 import '../game/move_history.dart';
+import '../settings/settings.dart';
 import 'explanation_dialog.dart';
 import 'explanations.dart';
 import 'hint_row.dart';
@@ -62,9 +63,10 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
   @override
   void initState() {
     super.initState();
-    if (ref.read(trainingProvider).ply > 0) {
+    always = ref.read(settingsProvider).value.hints;
+    if (always || ref.read(trainingProvider).ply > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _refresh(false);
+        if (mounted) _refresh(always);
       });
     }
     lifecycle = AppLifecycleListener(
@@ -248,6 +250,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
                     title: const Text('Показывать всегда'),
                     value: always,
                     onChanged: (value) {
+                      ref.read(settingsProvider.notifier).setHints(value);
                       always = value;
                       _refresh(value);
                     },
