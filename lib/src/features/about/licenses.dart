@@ -17,7 +17,7 @@ Stream<LicenseEntry> _licenses() async* {
   yield const LicenseEntryWithLineBreaks(
     ['Партии мастеров'],
     'Lichess Broadcasts, турниры 2021, 2023 и 2024 годов. '
-    'Выборка без аннотаций и части тегов. https://database.lichess.org/#broadcasts \n'
+    'Выборка с индексами позиций без аннотаций и части тегов. https://database.lichess.org/#broadcasts \n'
     'CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/',
   );
   yield const LicenseEntryWithLineBreaks(
