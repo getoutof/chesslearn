@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../game/game_pgn.dart';
 import 'history_repository.dart';
 import 'replay_screen.dart';
+import 'similar_screen.dart';
 
 typedef Continuation = ({HistoricalMatch match, String? san});
 
@@ -90,6 +91,16 @@ class _MastersScreen extends ConsumerWidget {
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const Text('2021, 2023, 2024 · первые 12 ходов'),
+                          TextButton.icon(
+                            icon: const Icon(Icons.compare_arrows),
+                            label: const Text('Похожие позиции'),
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => SimilarScreen(position),
+                              ),
+                            ),
+                          ),
                           Wrap(
                             spacing: 8,
                             children: [
