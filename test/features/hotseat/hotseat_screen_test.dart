@@ -55,6 +55,23 @@ Chessboard _board(WidgetTester tester) =>
     tester.widget<Chessboard>(find.byType(Chessboard));
 
 void main() {
+  testWidgets('клавиатура ввода FEN не сжимает доску под диалогом', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    await _pump(tester);
+    final board = find.byType(Chessboard);
+    final before = tester.getRect(board);
+    await tester.tap(find.byTooltip('Позиция из FEN'));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 355);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(board), before);
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
   testWidgets('при ошибке записи можно повторить сохранение', (tester) async {
     final c = await _pump(tester);
     final db = c.read(databaseProvider);
