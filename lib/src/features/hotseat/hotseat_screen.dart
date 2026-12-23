@@ -104,6 +104,8 @@ class HotseatScreen extends ConsumerWidget {
     final autoRotate = ref.watch(autoRotateProvider);
     final flipped = ref.watch(boardFlippedProvider);
     return Scaffold(
+      // Поле FEN находится в диалоге, который сам учитывает клавиатуру.
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         title: const Text(title),
         actions: [
