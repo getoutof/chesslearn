@@ -105,6 +105,27 @@ void hotseatScenarios() {
       await screenshot(tester, 'masters-empty');
     });
 
+    testWidgets('похожие позиции отдельно от точной статистики', (
+      tester,
+    ) async {
+      await start(tester);
+      await _loadFen(
+        tester,
+        'r2r2k1/pb2qp1p/1bn1pp2/1p6/8/PP1N1NP1/1Q2PPBP/R4RK1 w - - 0 18',
+      );
+      await tester.tap(find.text('Партии мастеров'));
+      await _waitForMasters(tester);
+      expect(find.text('Совпадений нет'), findsOneWidget);
+      await tester.tap(find.text('Похожие позиции'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Sevian'), findsWidgets);
+      await screenshot(tester, 'similar');
+      await tester.tap(find.byType(ListTile).first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Sevian'), findsOneWidget);
+      await screenshot(tester, 'similar-replay');
+    });
+
     testWidgets('карточка Бессмертной партии после 2.f4', (tester) async {
       await start(tester);
       await playMoves(tester, ['e2e4', 'e7e5', 'f2f4']);

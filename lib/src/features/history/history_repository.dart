@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database.dart';
 import '../../core/position_key.dart';
 import '../game/game_pgn.dart';
+import 'similarity.dart';
 
 final historyRepositoryProvider = Provider(
   (ref) => HistoryRepository(ref.watch(databaseProvider)),
@@ -86,6 +87,26 @@ class HistoryRepository {
         [_first, json],
       );
     });
+  }
+
+  /// Порядок в обоих архивах задаёт один и тот же упаковщик.
+  Future<List<({HistoricalMatch match, Analogue difference})>> similar(
+    Position position,
+  ) async {
+    final archive = await rootBundle.load('assets/similar.bin.gz');
+    final hits = await compute(similarPositions, (
+      position: position,
+      archive: archive,
+    ));
+    if (hits.isEmpty) return [];
+    final games = _db.historicalGames;
+    final query = _db.select(games)
+      ..where((g) => g.id.isIn(hits.map((h) => _first + h.game)));
+    final rows = {for (final g in await query.get()) g.id: g};
+    return [
+      for (final h in hits)
+        (match: (game: rows[_first + h.game]!, ply: h.ply), difference: h),
+    ];
   }
 
   /// Номер полухода отсчитывается от исходной позиции конкретной партии.
