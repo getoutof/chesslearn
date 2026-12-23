@@ -11,6 +11,10 @@ void registerLicenses() {
 
 Stream<LicenseEntry> _licenses() async* {
   yield const LicenseEntryWithLineBreaks(
+    ['Знаменитые партии'],
+    'Справки ChessLearn, GPL-3.0. Сверка ходов по архивам игроков PGN Mentor: https://www.pgnmentor.com/files.html',
+  );
+  yield const LicenseEntryWithLineBreaks(
     ['Партии мастеров'],
     'Lichess Broadcasts, турниры 2021, 2023 и 2024 годов. '
     'Выборка без аннотаций и части тегов. https://database.lichess.org/#broadcasts \n'

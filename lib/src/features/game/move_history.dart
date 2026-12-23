@@ -28,8 +28,18 @@ class _MoveListState extends State<MoveList> {
   final _current = GlobalKey();
 
   @override
+  void initState() {
+    super.initState();
+    _showCurrent();
+  }
+
+  @override
   void didUpdateWidget(MoveList oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _showCurrent();
+  }
+
+  void _showCurrent() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final context = _current.currentContext;
       if (context != null && context.mounted) {

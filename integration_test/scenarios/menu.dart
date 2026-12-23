@@ -37,6 +37,23 @@ Stream<LicenseEntry> _bundledLicenses() async* {
 }
 
 void menuScenarios() {
+  testWidgets('справка и история знаменитой партии', (tester) async {
+    await launchApp(tester);
+    await _open(tester, 'Знаменитые партии');
+    await tester.pumpAndSettle();
+    await screenshot(tester, 'classics');
+    await tester.tap(find.text('Бессмертная партия'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('В королевском гамбите'), findsOneWidget);
+    await tester.tap(find.byTooltip('Вернуть ход'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('В королевском гамбите'), findsNothing);
+    await tester.tap(find.byTooltip('Отменить ход'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('В королевском гамбите'), findsOneWidget);
+    await screenshot(tester, 'immortal');
+  });
+
   testWidgets('разделы меню и возврат назад', (tester) async {
     await launchApp(tester);
     const sections = {
@@ -44,7 +61,7 @@ void menuScenarios() {
       HotseatScreen.title: null,
       SavedGamesScreen.title: null,
       'Обучение': null,
-      'Знаменитые партии': 21,
+      'Знаменитые партии': null,
       'Настройки': 41,
       AboutScreen.title: null,
     };

@@ -1,14 +1,11 @@
-import 'package:chessground/chessground.dart' show PlayerSide;
 import 'package:dartchess/dartchess.dart' show Position;
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../board/board_view.dart';
-import '../game/game.dart';
 import '../game/game_pgn.dart';
-import '../game/move_history.dart';
 import 'history_repository.dart';
+import 'replay_screen.dart';
 
 typedef Continuation = ({HistoricalMatch match, String? san});
 
@@ -117,7 +114,11 @@ class _MastersScreen extends ConsumerWidget {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute<void>(
-                        builder: (_) => _Replay(row.match),
+                        builder: (_) => ReplayScreen(
+                          title: '${g.event} · ${g.result}',
+                          players: '${g.white} — ${g.black}',
+                          start: gameFromPgn(g.pgn).game.goTo(row.match.ply),
+                        ),
                       ),
                     ),
                   );
@@ -125,48 +126,6 @@ class _MastersScreen extends ConsumerWidget {
               );
             },
           ),
-    ),
-  );
-}
-
-class _Replay extends StatefulWidget {
-  const _Replay(this.match);
-  final HistoricalMatch match;
-
-  @override
-  State<_Replay> createState() => _ReplayState();
-}
-
-class _ReplayState extends State<_Replay> {
-  late final info = widget.match.game;
-  late Game game = gameFromPgn(info.pgn).game.goTo(widget.match.ply);
-  void goTo(int ply) => setState(() => game = game.goTo(ply));
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('${info.event} · ${info.result}')),
-    body: SafeArea(
-      child: Column(
-        children: [
-          Text(
-            '${info.white} — ${info.black}',
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Expanded(
-            child: Center(
-              child: BoardView(
-                position: game.position,
-                lastMove: game.lastMove,
-                playerSide: PlayerSide.none,
-              ),
-            ),
-          ),
-          MoveList(game: game, onGoTo: goTo),
-          HistoryButtons(game: game, onGoTo: goTo),
-        ],
-      ),
     ),
   );
 }
