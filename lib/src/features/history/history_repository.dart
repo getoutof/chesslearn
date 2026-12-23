@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:dartchess/dartchess.dart' show Position;
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show compute;
@@ -44,7 +48,7 @@ class HistoryRepository {
   }
 
   // Новая подборка получает свой диапазон отрицательных номеров.
-  static const _first = -1000000;
+  static const _first = -2000000;
 
   Future<void> installMasters() async {
     final games = _db.historicalGames;
@@ -52,17 +56,35 @@ class HistoryRepository {
       ..addColumns([games.id])
       ..where(games.id.equals(_first));
     if (await check.getSingleOrNull() != null) return;
-    final text = await rootBundle.loadString('assets/masters.pgn');
-    final rows = await compute(_prepareMasters, text);
+    final data = await rootBundle.load('assets/masters.json.gz');
+    final json = await compute(_unpack, data);
     await _db.transaction(() async {
+      final entries = _db.positionEntries;
+      await (_db.delete(
+        entries,
+      )..where((e) => e.gameId.isSmallerThanValue(0))).go();
       await (_db.delete(games)..where((g) => g.id.isSmallerThanValue(0))).go();
-      await _db.batch((batch) {
-        for (final (i, row) in rows.indexed) {
-          final id = _first + i;
-          batch.insert(games, row.game.copyWith(id: Value(id)));
-          _index(batch, id, row.positions);
-        }
-      });
+      // Формат строки задаёт tool/pack_masters.dart. SQLite получает данные
+      // параметром и индексирует всю подборку за два запроса.
+      await _db.customStatement(
+        r'''
+        INSERT INTO historical_games (id, white, black, year, event, result, pgn)
+        SELECT ? + key, json_extract(value, '$[0]'), json_extract(value, '$[1]'),
+          json_extract(value, '$[2]'), json_extract(value, '$[3]'),
+          json_extract(value, '$[4]'), json_extract(value, '$[5]')
+        FROM json_each(?)
+      ''',
+        [_first, json],
+      );
+      await _db.customStatement(
+        r'''
+        INSERT INTO position_entries (epd, game_id, ply)
+        SELECT pos.value, ? + game.key, min(pos.key)
+        FROM json_each(?) AS game, json_each(game.value, '$[6]') AS pos
+        GROUP BY pos.value, game.key
+      ''',
+        [_first, json],
+      );
     });
   }
 
@@ -99,9 +121,8 @@ typedef _Prepared = ({
   Map<String, int> positions,
 });
 
-List<_Prepared> _prepareMasters(String text) => [
-  for (final pgn in text.trim().split('\n\n\n')) _prepare(pgn, 24),
-];
+String _unpack(ByteData bytes) =>
+    utf8.decode(gzip.decode(Uint8List.sublistView(bytes)));
 
 _Prepared _prepare(String pgn, int? maxPly) {
   final (:game, :headers) = gameFromPgn(pgn, validateImport: true);

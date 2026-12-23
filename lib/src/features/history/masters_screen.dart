@@ -1,5 +1,5 @@
 import 'package:chessground/chessground.dart' show PlayerSide;
-import 'package:dartchess/dartchess.dart' show PgnGame, Position;
+import 'package:dartchess/dartchess.dart' show Position;
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,16 +12,21 @@ import 'history_repository.dart';
 
 typedef Continuation = ({HistoricalMatch match, String? san});
 
+/// В подборке только проверенные однострочные главные линии без вариантов.
+/// Для статистики достаточно прочитать запись до следующего хода.
+String? _nextMove(HistoricalMatch match) {
+  final pgn = match.game.pgn;
+  var ply = 0;
+  for (final token in pgn.substring(pgn.indexOf('\n\n') + 2).split(' ')) {
+    if (token.endsWith('.')) continue;
+    if (token == match.game.result) return null;
+    if (ply++ == match.ply) return token;
+  }
+  return null;
+}
+
 List<Continuation> continuations(List<HistoricalMatch> matches) => [
-  for (final m in matches)
-    (
-      match: m,
-      san: PgnGame.parsePgn(m.game.pgn).moves
-          .mainline()
-          .skip(m.ply)
-          .firstOrNull
-          ?.san,
-    ),
+  for (final m in matches) (match: m, san: _nextMove(m)),
 ];
 
 final _masters = FutureProvider.autoDispose
@@ -87,7 +92,7 @@ class _MastersScreen extends ConsumerWidget {
                                 : 'Так играли · ${rows.length}',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          const Text('Tata Steel 2024 · первые 12 ходов'),
+                          const Text('2021, 2023, 2024 · первые 12 ходов'),
                           Wrap(
                             spacing: 8,
                             children: [
