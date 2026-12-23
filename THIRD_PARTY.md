@@ -28,7 +28,7 @@
 | Компонент | Назначение | Лицензия | Ссылка |
 |---|---|---|---|
 | chess-openings (авторы проекта Lichess и участники) | Названия и позиции дебютов ECO в assets/openings.tsv | CC0-1.0 | https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074 |
-| Lichess Broadcasts (Lichess и организаторы Tata Steel) | assets/masters.pgn — выборка Masters и Challengers за январь 2024, удалены аннотации и часть тегов | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://database.lichess.org/#broadcasts |
+| Lichess Broadcasts (Lichess и организаторы турниров) | assets/masters.json.gz — выборка 2021, 2023, 2024 с индексом без аннотаций и части тегов, уточнены названия турниров | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://database.lichess.org/#broadcasts |
 
 ## Ассеты
 
