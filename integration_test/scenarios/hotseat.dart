@@ -38,8 +38,8 @@ void hotseatScenarios() {
         await tester.pump(const Duration(milliseconds: 150));
       }
       await tester.pumpAndSettle();
-      expect(find.text('Nf3 · 14'), findsOneWidget);
-      expect(find.text('c3 · 1'), findsOneWidget);
+      expect(find.text('Nf3 · 355'), findsOneWidget);
+      expect(find.text('c3 · 30'), findsOneWidget);
       await screenshot(tester, 'masters');
       await tester.tap(find.byType(ListTile).first);
       await tester.pumpAndSettle();
