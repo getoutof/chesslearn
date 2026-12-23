@@ -2,6 +2,7 @@ import 'package:chesslearn/src/app.dart';
 import 'package:chesslearn/src/core/database.dart';
 import 'package:chesslearn/src/features/game/game.dart';
 import 'package:chesslearn/src/features/game/game_controller.dart';
+import 'package:chesslearn/src/features/settings/settings.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:drift/drift.dart';
@@ -17,7 +18,7 @@ bool _surfaceConverted = false;
 /// провайдеров. Новый запуск закрывает предыдущий вместе с базой — как
 /// перезапуск приложения: файл базы на устройстве остаётся тем же.
 ///
-/// [clearSaved] — начать с пустой базой, чтобы сценарии не зависели друг от
+/// [clearSaved] — сбросить сохранения и настройки, чтобы сценарии не зависели друг от
 /// друга и от прошлых запусков на устройстве.
 Future<ProviderContainer> launchApp(
   WidgetTester tester, {
@@ -31,7 +32,9 @@ Future<ProviderContainer> launchApp(
   if (clearSaved) {
     final db = container.read(databaseProvider);
     await db.delete(db.savedGames).go();
+    await db.delete(db.userPreferences).go();
   }
+  await container.read(settingsProvider.notifier).restore();
   await container.read(gameProvider.notifier).restore();
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -47,6 +50,7 @@ Future<void> _closeApp(WidgetTester tester) async {
   final container = _running;
   if (container == null) return;
   _running = null;
+  await container.read(settingsProvider.notifier).saved;
   await container.read(gameProvider.notifier).saved;
   await tester.pumpWidget(const SizedBox.shrink());
   container.dispose();

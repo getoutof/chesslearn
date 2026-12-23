@@ -5,6 +5,8 @@ import 'package:chesslearn/src/features/about/about_screen.dart';
 import 'package:chesslearn/src/features/home/home_screen.dart';
 import 'package:chesslearn/src/features/hotseat/hotseat_screen.dart';
 import 'package:chesslearn/src/features/saved_games/saved_games_screen.dart';
+import 'package:chesslearn/src/features/settings/settings.dart';
+import 'package:chesslearn/src/features/training/training_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +15,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../helpers/app.dart';
+import '../helpers/hints.dart';
 
 Future<void> _open(WidgetTester tester, String title) async {
   await tester.ensureVisible(find.text(title));
@@ -56,20 +59,16 @@ void menuScenarios() {
 
   testWidgets('разделы меню и возврат назад', (tester) async {
     await launchApp(tester);
-    const sections = {
-      'Игра с компьютером': null,
-      HotseatScreen.title: null,
-      SavedGamesScreen.title: null,
-      'Обучение': null,
-      'Знаменитые партии': null,
-      'Настройки': 41,
-      AboutScreen.title: null,
-    };
-    for (final section in sections.entries) {
-      await _open(tester, section.key);
-      if (section.value case final issue?) {
-        expect(find.text('Задача #$issue'), findsOneWidget);
-      }
+    for (final section in const [
+      'Игра с компьютером',
+      HotseatScreen.title,
+      SavedGamesScreen.title,
+      'Обучение',
+      'Знаменитые партии',
+      'Настройки',
+      AboutScreen.title,
+    ]) {
+      await _open(tester, section);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(HomeScreen), findsOneWidget);
@@ -81,6 +80,48 @@ void menuScenarios() {
       await tester.pumpAndSettle();
       expect(find.byType(HomeScreen), findsOneWidget);
     }
+  });
+
+  testWidgets('настройки после перезапуска и подсказки на первом ходу', (
+    tester,
+  ) async {
+    await launchApp(tester);
+    await _open(tester, 'Настройки');
+    for (final text in [
+      'Тёмная',
+      'Поворачивать доску после хода',
+      'Показывать подсказки сразу',
+      'Чёрные',
+      'Для новичков',
+    ]) {
+      final option = find.text(text);
+      await tester.ensureVisible(option);
+      await tester.pumpAndSettle();
+      await tester.tap(option);
+      await tester.pumpAndSettle();
+    }
+    final container = await launchApp(tester, clearSaved: false);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+    expect(container.read(settingsProvider).value.rotate, isTrue);
+    await _open(tester, 'Настройки');
+    await screenshot(tester, 'settings-dark');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _open(tester, 'Игра с компьютером');
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Чёрные'))
+          .selected,
+      isTrue,
+    );
+    expect(find.byType(Slider), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _open(tester, 'Обучение');
+    await checkHints(tester, container.read(trainingProvider).position);
   });
 
   testWidgets('версия приложения и обе темы', (tester) async {

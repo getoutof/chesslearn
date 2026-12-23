@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Side, Move;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/database.dart';
 import '../board/board_view.dart';
 import '../engine/stockfish_engine.dart';
 import '../game/game.dart';
@@ -12,6 +14,8 @@ import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
 import '../openings/opening_label.dart';
 import '../review/review_screen.dart';
+import '../settings/settings.dart';
+import '../settings/settings_screen.dart';
 import '../training/hint_row.dart';
 import '../training/hints.dart';
 import 'beginner.dart';
@@ -29,9 +33,10 @@ class ComputerScreen extends ConsumerStatefulWidget {
 }
 
 class _ComputerScreenState extends ConsumerState<ComputerScreen> {
-  Side side = Side.white;
-  int skill = 5;
-  bool beginner = false;
+  late Side side;
+  late Preferences options;
+  int get skill => options.skill;
+  bool get beginner => options.beginner;
   bool playing = false;
   bool failed = false;
   bool hintRequested = false;
@@ -46,6 +51,7 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
   @override
   void initState() {
     super.initState();
+    options = ref.read(settingsProvider).value;
     lifecycle = AppLifecycleListener(
       onPause: () => setState(_stop),
       onRestart: _reply,
@@ -162,45 +168,22 @@ class _ComputerScreenState extends ConsumerState<ComputerScreen> {
   }
 
   Widget _settings(BuildContext context) {
-    final theme = Theme.of(context).textTheme;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text('Ваш цвет', style: theme.titleMedium),
-        const SizedBox(height: 12),
-        SegmentedButton<Side>(
-          segments: const [
-            ButtonSegment(value: Side.white, label: Text('Белые')),
-            ButtonSegment(value: Side.black, label: Text('Чёрные')),
-          ],
-          selected: {side},
-          onSelectionChanged: (value) => setState(() => side = value.single),
+        ComputerOptions(
+          value: options,
+          changed: (v) => setState(() => options = v),
         ),
-        const SizedBox(height: 32),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Для новичков'),
-          value: beginner,
-          onChanged: (value) => setState(() => beginner = value),
-        ),
-        if (beginner)
-          const Text('Компьютер просчитывает меньше ходов и иногда ошибается.')
-        else ...[
-          Text('Уровень сложности: $skill', style: theme.titleMedium),
-          Slider(
-            value: skill.toDouble(),
-            max: 20,
-            divisions: 20,
-            onChanged: (value) => setState(() => skill = value.round()),
-          ),
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [Text('0 · Легче'), Text('20 · Сложнее')],
-          ),
-        ],
         const SizedBox(height: 32),
         FilledButton(
           onPressed: () {
+            side = switch (options.color) {
+              PlayerColor.black => Side.black,
+              PlayerColor.white => Side.white,
+              PlayerColor.random =>
+                Random().nextBool() ? Side.white : Side.black,
+            };
             controller.start();
             setState(() {
               playing = true;
