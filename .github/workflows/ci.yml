@@ -113,6 +113,8 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
+          # Оставляем запас памяти для передачи отчёта со скриншотами.
+          ram-size: 4096M
           script: tool/android_e2e.sh
       # Сохраняем также первую неудачную попытку после успешного повтора.
       - uses: actions/upload-artifact@v4
