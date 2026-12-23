@@ -1,8 +1,12 @@
+import 'package:chesslearn/src/core/database.dart';
+import 'package:chesslearn/src/features/history/history_repository.dart';
 import 'package:chesslearn/src/features/hotseat/hotseat_screen.dart';
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
 
 import '../helpers/app.dart';
 
@@ -17,8 +21,19 @@ void hotseatScenarios() {
     testWidgets('дебют из встроенной базы и возврат по истории', (
       tester,
     ) async {
-      await start(tester);
+      // Имитируем первый доступ даже при повторном прогоне на устройстве.
+      // Сначала убираем позиции, чтобы не сканировать их для каждой партии.
+      final container = await launchApp(tester);
+      final db = container.read(databaseProvider);
+      await db.transaction(() async {
+        final entries = db.delete(db.positionEntries);
+        await (entries..where((row) => row.gameId.isSmallerThanValue(0))).go();
+        final games = db.delete(db.historicalGames);
+        await (games..where((game) => game.id.isSmallerThanValue(0))).go();
+      });
+      await openFromMenu(tester, HotseatScreen.title);
       await playMoves(tester, ['e2e4', 'c7c5']);
+      final sicilian = currentGame().position;
       final label = find.text('B20 · Сицилианская защита');
       final timer = Stopwatch()..start();
       while (label.evaluate().isEmpty &&
@@ -30,14 +45,16 @@ void hotseatScenarios() {
       await tester.tap(label);
       await tester.pumpAndSettle();
       expect(find.textContaining('Sicilian Defense'), findsOneWidget);
-      await tester.tap(find.text('Партии мастеров'));
-      await tester.pumpAndSettle();
       timer.reset();
-      while (find.text('Подготовка подборки…').evaluate().isNotEmpty &&
-          timer.elapsed < const Duration(seconds: 45)) {
-        await tester.pump(const Duration(milliseconds: 150));
-      }
-      await tester.pumpAndSettle();
+      await tester.tap(find.text('Партии мастеров'));
+      await tester.pump();
+      expect(
+        find.text('Подготовка подборки…', skipOffstage: false),
+        findsOneWidget,
+      );
+      await _waitForMasters(tester);
+      final firstOpenMs = timer.elapsedMilliseconds;
+      expect(find.text('Так играли · 434'), findsOneWidget);
       expect(find.text('Nf3 · 355'), findsOneWidget);
       expect(find.text('c3 · 30'), findsOneWidget);
       await screenshot(tester, 'masters');
@@ -55,6 +72,37 @@ void hotseatScenarios() {
       await tester.tap(find.byTooltip('Отменить ход'));
       await tester.pumpAndSettle();
       expect(find.textContaining('B00 ·'), findsOneWidget);
+
+      // После закрытия базы индекс должен сохраниться без новой распаковки.
+      final restarted = await launchApp(tester, clearSaved: false);
+      final repo = restarted.read(historyRepositoryProvider);
+      timer.reset();
+      final matches = await repo.find(sicilian, mastersOnly: true, limit: null);
+      timer.stop();
+      expect(matches, hasLength(434));
+      expect(
+        timer.elapsed,
+        lessThan(const Duration(seconds: 2)),
+        reason:
+            'Поиск 434 партий после перезапуска занял ${timer.elapsedMilliseconds} мс',
+      );
+      final binding = IntegrationTestWidgetsFlutterBinding.instance;
+      (binding.reportData ??= <String, dynamic>{})['historyTiming'] = {
+        'firstOpenMs': firstOpenMs,
+        'lookupUs': timer.elapsedMicroseconds,
+        'matches': matches.length,
+      };
+    });
+
+    testWidgets('для редкой позиции нет партий и продолжений', (tester) async {
+      await start(tester);
+      await _loadFen(tester, '8/P6k/8/8/8/8/8/K7 w - - 0 1');
+      await tester.tap(find.text('Партии мастеров'));
+      await _waitForMasters(tester);
+      expect(find.text('Совпадений нет'), findsOneWidget);
+      expect(find.byType(ListTile), findsNothing);
+      expect(find.byType(Chip), findsNothing);
+      await screenshot(tester, 'masters-empty');
     });
 
     testWidgets('карточка Бессмертной партии после 2.f4', (tester) async {
@@ -187,4 +235,15 @@ Future<void> _loadFen(WidgetTester tester, String fen) async {
   await tester.enterText(find.byType(TextField), fen);
   await tester.tap(find.text('Показать'));
   await tester.pumpAndSettle();
+}
+
+Future<void> _waitForMasters(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  final timeout = Stopwatch()..start();
+  while (find.text('Подготовка подборки…').evaluate().isNotEmpty &&
+      timeout.elapsed < const Duration(seconds: 45)) {
+    await tester.pump(const Duration(milliseconds: 150));
+  }
+  await tester.pumpAndSettle();
+  expect(find.text('Подготовка подборки…'), findsNothing);
 }

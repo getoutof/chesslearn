@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:integration_test/integration_test_driver_extended.dart';
@@ -15,6 +16,12 @@ Future<void> main() => integrationDriver(
       throw StateError(
         'Версия на устройстве ${data?['appVersion']}, ожидалась $version',
       );
+    }
+    final timing = data?['historyTiming'];
+    if (timing != null) {
+      final file = File('screenshots/history-timing.json');
+      await file.create(recursive: true);
+      await file.writeAsString(jsonEncode(timing));
     }
     await writeResponseData(data);
   },
