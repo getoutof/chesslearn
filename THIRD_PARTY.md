@@ -29,6 +29,7 @@
 |---|---|---|---|
 | chess-openings (авторы проекта Lichess и участники) | Названия и позиции дебютов ECO в assets/openings.tsv | CC0-1.0 | https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074 |
 | Lichess Broadcasts (Lichess и организаторы турниров) | assets/masters.json.gz — выборка 2021, 2023, 2024 с индексом без аннотаций и части тегов, уточнены названия турниров | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://database.lichess.org/#broadcasts |
+| ChessLearn, знаменитые партии | assets/classics.json — собственные русские справки, фактические ходы сверены по архивам игроков [PGN Mentor](https://www.pgnmentor.com/files.html), без чужих комментариев | Справки под лицензией проекта GPL-3.0 | https://www.pgnmentor.com/files.html |
 
 ## Ассеты
 
