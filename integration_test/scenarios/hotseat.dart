@@ -57,6 +57,21 @@ void hotseatScenarios() {
       expect(find.textContaining('B00 ·'), findsOneWidget);
     });
 
+    testWidgets('карточка Бессмертной партии после 2.f4', (tester) async {
+      await start(tester);
+      await playMoves(tester, ['e2e4', 'e7e5', 'f2f4']);
+      final title = find.text('Бессмертная партия');
+      final timer = Stopwatch()..start();
+      while (title.evaluate().isEmpty &&
+          timer.elapsed < const Duration(seconds: 10)) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.tap(title);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('В королевском гамбите'), findsOneWidget);
+      await screenshot(tester, 'classic-match');
+    });
+
     Finder inDialog(String text) => find.descendant(
       of: find.byType(AlertDialog),
       matching: find.text(text),

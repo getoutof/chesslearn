@@ -68,7 +68,7 @@ void main() {
     expect(find.byType(AboutScreen), findsOneWidget);
   });
 
-  for (final (item, issue) in [('Знаменитые партии', 21), ('Настройки', 41)]) {
+  for (final (item, issue) in [('Настройки', 41)]) {
     testWidgets('«$item» — заглушка со ссылкой на #$issue', (tester) async {
       await _pump(tester);
 
