@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../game/game.dart';
+import '../history/masters_screen.dart';
 import 'names.dart';
 import 'opening_book.dart';
 
@@ -12,7 +13,7 @@ class OpeningLabel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final match = ref.watch(openingBookProvider).value?.find(game);
-    if (match == null) return const SizedBox.shrink();
+    if (match == null) return MastersButton(game.position);
     final opening = match.opening;
     final exact = match.ply == game.ply;
     final name = openingName(opening.name);
@@ -29,6 +30,7 @@ class OpeningLabel extends ConsumerWidget {
                 : '$details\n\nТекущей позиции нет в базе. Показан последний распознанный дебют партии.',
           ),
           actions: [
+            MastersButton(game.position),
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Закрыть'),
