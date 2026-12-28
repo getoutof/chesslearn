@@ -13,6 +13,10 @@ extension GameResultText on GameResult {
 
   /// Почему партия закончилась.
   String get reason => switch (end) {
+    GameEnd.timeout =>
+      outcome.winner == null
+          ? 'Время истекло, недостаточно материала для мата'
+          : 'Время истекло',
     GameEnd.checkmate => 'Мат',
     GameEnd.stalemate => 'Пат',
     GameEnd.insufficientMaterial => 'Недостаточно материала для мата',
