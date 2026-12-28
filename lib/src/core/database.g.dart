@@ -40,6 +40,15 @@ class $SavedGamesTable extends SavedGames
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   ).withConverter<Map<String, String>>($SavedGamesTable.$converterheaders);
+  static const VerificationMeta _clockMeta = const VerificationMeta('clock');
+  @override
+  late final GeneratedColumn<String> clock = GeneratedColumn<String>(
+    'clock',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _plyMeta = const VerificationMeta('ply');
   @override
   late final GeneratedColumn<int> ply = GeneratedColumn<int>(
@@ -108,6 +117,7 @@ class $SavedGamesTable extends SavedGames
     id,
     pgn,
     headers,
+    clock,
     ply,
     moveCount,
     result,
@@ -137,6 +147,12 @@ class $SavedGamesTable extends SavedGames
       );
     } else if (isInserting) {
       context.missing(_pgnMeta);
+    }
+    if (data.containsKey('clock')) {
+      context.handle(
+        _clockMeta,
+        clock.isAcceptableOrUnknown(data['clock']!, _clockMeta),
+      );
     }
     if (data.containsKey('ply')) {
       context.handle(
@@ -207,6 +223,10 @@ class $SavedGamesTable extends SavedGames
           data['${effectivePrefix}headers'],
         )!,
       ),
+      clock: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}clock'],
+      ),
       ply: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}ply'],
@@ -251,6 +271,9 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
   /// турнир и т.п. При пересохранении партии они не теряются.
   final Map<String, String> headers;
 
+  /// Время сторон по полуходам, если партия играется с часами.
+  final String? clock;
+
   /// На каком ходу стоит доска — чтобы продолжить с того же места.
   final int ply;
   final int moveCount;
@@ -266,6 +289,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
     required this.id,
     required this.pgn,
     required this.headers,
+    this.clock,
     required this.ply,
     required this.moveCount,
     required this.result,
@@ -283,6 +307,9 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
         $SavedGamesTable.$converterheaders.toSql(headers),
       );
     }
+    if (!nullToAbsent || clock != null) {
+      map['clock'] = Variable<String>(clock);
+    }
     map['ply'] = Variable<int>(ply);
     map['move_count'] = Variable<int>(moveCount);
     map['result'] = Variable<String>(result);
@@ -297,6 +324,9 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
       id: Value(id),
       pgn: Value(pgn),
       headers: Value(headers),
+      clock: clock == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clock),
       ply: Value(ply),
       moveCount: Value(moveCount),
       result: Value(result),
@@ -315,6 +345,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
       id: serializer.fromJson<int>(json['id']),
       pgn: serializer.fromJson<String>(json['pgn']),
       headers: serializer.fromJson<Map<String, String>>(json['headers']),
+      clock: serializer.fromJson<String?>(json['clock']),
       ply: serializer.fromJson<int>(json['ply']),
       moveCount: serializer.fromJson<int>(json['moveCount']),
       result: serializer.fromJson<String>(json['result']),
@@ -330,6 +361,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
       'id': serializer.toJson<int>(id),
       'pgn': serializer.toJson<String>(pgn),
       'headers': serializer.toJson<Map<String, String>>(headers),
+      'clock': serializer.toJson<String?>(clock),
       'ply': serializer.toJson<int>(ply),
       'moveCount': serializer.toJson<int>(moveCount),
       'result': serializer.toJson<String>(result),
@@ -343,6 +375,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
     int? id,
     String? pgn,
     Map<String, String>? headers,
+    Value<String?> clock = const Value.absent(),
     int? ply,
     int? moveCount,
     String? result,
@@ -353,6 +386,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
     id: id ?? this.id,
     pgn: pgn ?? this.pgn,
     headers: headers ?? this.headers,
+    clock: clock.present ? clock.value : this.clock,
     ply: ply ?? this.ply,
     moveCount: moveCount ?? this.moveCount,
     result: result ?? this.result,
@@ -365,6 +399,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
       id: data.id.present ? data.id.value : this.id,
       pgn: data.pgn.present ? data.pgn.value : this.pgn,
       headers: data.headers.present ? data.headers.value : this.headers,
+      clock: data.clock.present ? data.clock.value : this.clock,
       ply: data.ply.present ? data.ply.value : this.ply,
       moveCount: data.moveCount.present ? data.moveCount.value : this.moveCount,
       result: data.result.present ? data.result.value : this.result,
@@ -380,6 +415,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
           ..write('id: $id, ')
           ..write('pgn: $pgn, ')
           ..write('headers: $headers, ')
+          ..write('clock: $clock, ')
           ..write('ply: $ply, ')
           ..write('moveCount: $moveCount, ')
           ..write('result: $result, ')
@@ -395,6 +431,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
     id,
     pgn,
     headers,
+    clock,
     ply,
     moveCount,
     result,
@@ -409,6 +446,7 @@ class SavedGame extends DataClass implements Insertable<SavedGame> {
           other.id == this.id &&
           other.pgn == this.pgn &&
           other.headers == this.headers &&
+          other.clock == this.clock &&
           other.ply == this.ply &&
           other.moveCount == this.moveCount &&
           other.result == this.result &&
@@ -421,6 +459,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
   final Value<int> id;
   final Value<String> pgn;
   final Value<Map<String, String>> headers;
+  final Value<String?> clock;
   final Value<int> ply;
   final Value<int> moveCount;
   final Value<String> result;
@@ -431,6 +470,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
     this.id = const Value.absent(),
     this.pgn = const Value.absent(),
     this.headers = const Value.absent(),
+    this.clock = const Value.absent(),
     this.ply = const Value.absent(),
     this.moveCount = const Value.absent(),
     this.result = const Value.absent(),
@@ -442,6 +482,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
     this.id = const Value.absent(),
     required String pgn,
     required Map<String, String> headers,
+    this.clock = const Value.absent(),
     required int ply,
     required int moveCount,
     required String result,
@@ -459,6 +500,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
     Expression<int>? id,
     Expression<String>? pgn,
     Expression<String>? headers,
+    Expression<String>? clock,
     Expression<int>? ply,
     Expression<int>? moveCount,
     Expression<String>? result,
@@ -470,6 +512,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
       if (id != null) 'id': id,
       if (pgn != null) 'pgn': pgn,
       if (headers != null) 'headers': headers,
+      if (clock != null) 'clock': clock,
       if (ply != null) 'ply': ply,
       if (moveCount != null) 'move_count': moveCount,
       if (result != null) 'result': result,
@@ -483,6 +526,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
     Value<int>? id,
     Value<String>? pgn,
     Value<Map<String, String>>? headers,
+    Value<String?>? clock,
     Value<int>? ply,
     Value<int>? moveCount,
     Value<String>? result,
@@ -494,6 +538,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
       id: id ?? this.id,
       pgn: pgn ?? this.pgn,
       headers: headers ?? this.headers,
+      clock: clock ?? this.clock,
       ply: ply ?? this.ply,
       moveCount: moveCount ?? this.moveCount,
       result: result ?? this.result,
@@ -516,6 +561,9 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
       map['headers'] = Variable<String>(
         $SavedGamesTable.$converterheaders.toSql(headers.value),
       );
+    }
+    if (clock.present) {
+      map['clock'] = Variable<String>(clock.value);
     }
     if (ply.present) {
       map['ply'] = Variable<int>(ply.value);
@@ -544,6 +592,7 @@ class SavedGamesCompanion extends UpdateCompanion<SavedGame> {
           ..write('id: $id, ')
           ..write('pgn: $pgn, ')
           ..write('headers: $headers, ')
+          ..write('clock: $clock, ')
           ..write('ply: $ply, ')
           ..write('moveCount: $moveCount, ')
           ..write('result: $result, ')
@@ -1736,6 +1785,7 @@ typedef $$SavedGamesTableCreateCompanionBuilder = SavedGamesCompanion Function({
   Value<int> id,
   required String pgn,
   required Map<String, String> headers,
+  Value<String?> clock,
   required int ply,
   required int moveCount,
   required String result,
@@ -1747,6 +1797,7 @@ typedef $$SavedGamesTableUpdateCompanionBuilder = SavedGamesCompanion Function({
   Value<int> id,
   Value<String> pgn,
   Value<Map<String, String>> headers,
+  Value<String?> clock,
   Value<int> ply,
   Value<int> moveCount,
   Value<String> result,
@@ -1782,6 +1833,11 @@ class $$SavedGamesTableFilterComposer
   get headers => $composableBuilder(
     column: $table.headers,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get clock => $composableBuilder(
+    column: $table.clock,
+    builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<int> get ply => $composableBuilder(
@@ -1839,6 +1895,11 @@ class $$SavedGamesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get clock => $composableBuilder(
+    column: $table.clock,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get ply => $composableBuilder(
     column: $table.ply,
     builder: (column) => ColumnOrderings(column),
@@ -1887,6 +1948,9 @@ class $$SavedGamesTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<Map<String, String>, String> get headers =>
       $composableBuilder(column: $table.headers, builder: (column) => column);
+
+  GeneratedColumn<String> get clock =>
+      $composableBuilder(column: $table.clock, builder: (column) => column);
 
   GeneratedColumn<int> get ply =>
       $composableBuilder(column: $table.ply, builder: (column) => column);
@@ -1941,6 +2005,7 @@ class $$SavedGamesTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> pgn = const Value.absent(),
                 Value<Map<String, String>> headers = const Value.absent(),
+                Value<String?> clock = const Value.absent(),
                 Value<int> ply = const Value.absent(),
                 Value<int> moveCount = const Value.absent(),
                 Value<String> result = const Value.absent(),
@@ -1951,6 +2016,7 @@ class $$SavedGamesTableTableManager
                 id: id,
                 pgn: pgn,
                 headers: headers,
+                clock: clock,
                 ply: ply,
                 moveCount: moveCount,
                 result: result,
@@ -1963,6 +2029,7 @@ class $$SavedGamesTableTableManager
                 Value<int> id = const Value.absent(),
                 required String pgn,
                 required Map<String, String> headers,
+                Value<String?> clock = const Value.absent(),
                 required int ply,
                 required int moveCount,
                 required String result,
@@ -1973,6 +2040,7 @@ class $$SavedGamesTableTableManager
                 id: id,
                 pgn: pgn,
                 headers: headers,
+                clock: clock,
                 ply: ply,
                 moveCount: moveCount,
                 result: result,
