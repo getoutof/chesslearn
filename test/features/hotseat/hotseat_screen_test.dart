@@ -55,6 +55,29 @@ Chessboard _board(WidgetTester tester) =>
     tester.widget<Chessboard>(find.byType(Chessboard));
 
 void main() {
+  testWidgets('Пауза блокирует ходы до продолжения', (tester) async {
+    final container = await _pump(tester);
+    await tester.tap(find.byType(PopupMenuButton<void>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Шахматные часы'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Свой'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNWidgets(2));
+    await tester.tap(find.text('Начать партию'));
+    await tester.pumpAndSettle();
+    expect(container.read(gameProvider).clock!.increment, 5);
+    await tester.tap(find.byTooltip('Пауза'));
+    await tester.pumpAndSettle();
+    await _playUci(tester, 'e2', 'e4');
+    expect(container.read(gameProvider).ply, 0);
+    await tester.tap(find.byTooltip('Продолжить'));
+    await tester.pumpAndSettle();
+    await _playUci(tester, 'e2', 'e4');
+    expect(container.read(gameProvider).ply, 1);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+  });
   testWidgets('клавиатура ввода FEN не сжимает доску под диалогом', (
     tester,
   ) async {

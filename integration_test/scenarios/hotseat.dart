@@ -18,6 +18,30 @@ void hotseatScenarios() {
       await openFromMenu(tester, HotseatScreen.title);
     }
 
+    testWidgets('Партия с часами и паузой', (tester) async {
+      await start(tester);
+      await tester.tap(find.byType(PopupMenuButton<void>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Шахматные часы'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('10+5'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Начать партию'));
+      await tester.pumpAndSettle();
+      await playMoves(tester, ['e2e4']);
+      await tester.tap(find.byTooltip('Пауза'));
+      await tester.pumpAndSettle();
+      final clock = currentGame().clock!;
+      expect(clock.increment, 5);
+      expect(currentGame().ply, 1);
+      await screenshot(tester, 'clock');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await openFromMenu(tester, HotseatScreen.title);
+      expect(find.byTooltip('Продолжить'), findsOneWidget);
+      expect(currentGame().clock!.encode(1), clock.encode(1));
+    });
+
     testWidgets('дебют из встроенной базы и возврат по истории', (
       tester,
     ) async {
