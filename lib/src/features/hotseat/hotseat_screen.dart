@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Move, Side, kInitialFEN;
 import 'package:flutter/material.dart';
@@ -6,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../board/board_view.dart';
 import '../game/game.dart';
+import '../game/game_clock.dart';
 import '../game/game_controller.dart';
 import '../game/game_result_text.dart';
 import '../openings/opening_label.dart';
@@ -13,6 +16,7 @@ import '../review/review_screen.dart';
 import '../game/move_history.dart';
 import '../settings/settings.dart';
 import 'board_orientation.dart';
+import 'clock_panel.dart';
 
 /// Игра вдвоём на одном телефоне: обе стороны ходят по очереди.
 ///
@@ -20,12 +24,88 @@ import 'board_orientation.dart';
 /// отмены, «Сдаться» и «Ничья». Когда партия заканчивается — ходом,
 /// сдачей или ничьей по соглашению, — показывается окно результата. Партия живёт в [gameProvider], поэтому после возврата в меню
 /// её можно продолжить.
-class HotseatScreen extends ConsumerWidget {
+class HotseatScreen extends ConsumerStatefulWidget {
   const HotseatScreen({super.key});
 
   static const title = 'Игра вдвоём';
 
+  @override
+  ConsumerState<HotseatScreen> createState() => _HotseatState();
+}
+
+class _HotseatState extends ConsumerState<HotseatScreen> {
+  final watch = Stopwatch();
+  final elapsed = ValueNotifier(0);
+  Timer? timer;
+  late final AppLifecycleListener lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    lifecycle = AppLifecycleListener(onInactive: _pause);
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    timer?.cancel();
+    elapsed.dispose();
+    super.dispose();
+  }
+
+  void _stop() {
+    timer?.cancel();
+    watch
+      ..stop()
+      ..reset();
+    elapsed.value = 0;
+  }
+
+  void _resume() {
+    setState(watch.start);
+    // Таймер только обновляет экран. Время хода измеряет секундомер.
+    timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      final game = ref.read(gameProvider);
+      final ms = watch.elapsedMilliseconds;
+      if (game.clock == null) {
+        _stop();
+        return;
+      }
+      final left = game.clock!.left(game.ply, game.turn);
+      if (ms >= left) {
+        _pause();
+        if (ModalRoute.of(context)?.isCurrent == true) {
+          _showResult(context, ref);
+        }
+      } else if ((left - ms + 999) ~/ 1000 !=
+          (left - elapsed.value + 999) ~/ 1000) {
+        elapsed.value = ms;
+      }
+    });
+  }
+
+  void _pause() {
+    if (!watch.isRunning) return;
+    final ms = watch.elapsedMilliseconds;
+    _stop();
+    ref.read(gameProvider.notifier).spend(ms);
+  }
+
+  void _newGame(GameClock? clock) {
+    _stop();
+    ref.read(gameProvider.notifier).start(Game(clock: clock));
+    if (clock != null) _resume();
+  }
+
+  void _goTo(int ply) {
+    _pause();
+    if (ply <= ref.read(gameProvider).moves.length) {
+      ref.read(gameProvider.notifier).goTo(ply);
+    }
+  }
+
   Future<void> _loadFen(BuildContext context, WidgetRef ref) async {
+    _pause();
     final fen = await showDialog<String>(
       context: context,
       builder: (context) => const _FenDialog(),
@@ -43,12 +123,20 @@ class HotseatScreen extends ConsumerWidget {
   /// Окно — только после хода: при переходах по истории к концу партии
   /// итог виден над доской.
   Future<void> _play(BuildContext context, WidgetRef ref, Move move) async {
-    ref.read(gameProvider.notifier).play(move);
+    final game = ref.read(gameProvider);
+    if (game.result != null || (game.clock != null && !watch.isRunning)) return;
+    final ms = watch.elapsedMilliseconds;
+    watch.reset();
+    elapsed.value = 0;
+    ref.read(gameProvider.notifier).play(move, elapsedMs: ms);
+    if (ref.read(gameProvider).result != null) _stop();
     await _showResult(context, ref);
   }
 
   /// Сдаётся сторона, чей ход, — после подтверждения.
   Future<void> _resign(BuildContext context, WidgetRef ref) async {
+    _pause();
+    if (ref.read(gameProvider).result != null) return;
     final side = ref.read(gameProvider).turn;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -61,6 +149,8 @@ class HotseatScreen extends ConsumerWidget {
 
   /// Сторона, чей ход, предлагает ничью; решает соперник.
   Future<void> _offerDraw(BuildContext context, WidgetRef ref) async {
+    _pause();
+    if (ref.read(gameProvider).result != null) return;
     final side = ref.read(gameProvider).turn;
     final accepted = await showDialog<bool>(
       context: context,
@@ -73,7 +163,7 @@ class HotseatScreen extends ConsumerWidget {
 
   /// Окно результата, если партия закончилась.
   Future<void> _showResult(BuildContext context, WidgetRef ref) async {
-    final controller = ref.read(gameProvider.notifier);
+    final clock = ref.read(gameProvider).clock;
     final result = ref.read(gameProvider).result;
     if (result == null) return;
     final action = await showDialog<_ResultAction>(
@@ -83,7 +173,11 @@ class HotseatScreen extends ConsumerWidget {
     if (!context.mounted) return;
     switch (action) {
       case _ResultAction.newGame:
-        controller.start();
+        _newGame(
+          clock == null
+              ? null
+              : GameClock(clock.initial ~/ 60000, clock.increment),
+        );
       case _ResultAction.menu:
         Navigator.of(context).popUntil((route) => route.isFirst);
       case null:
@@ -99,16 +193,16 @@ class HotseatScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final game = ref.watch(gameProvider);
     final controller = ref.read(gameProvider.notifier);
     final autoRotate = ref.watch(autoRotateProvider);
     final flipped = ref.watch(boardFlippedProvider);
-    return Scaffold(
+    final screen = Scaffold(
       // Поле FEN находится в диалоге, который сам учитывает клавиатуру.
       resizeToAvoidBottomInset: false,
       appBar: AppBar(
-        title: const Text(title),
+        title: const Text(HotseatScreen.title),
         actions: [
           IconButton(
             tooltip: 'Перевернуть доску',
@@ -123,14 +217,19 @@ class HotseatScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Начальная позиция',
             icon: const Icon(Icons.restart_alt),
-            onPressed: () => ref.read(gameProvider.notifier).start(),
+            onPressed: () => _newGame(null),
           ),
           PopupMenuButton<void>(
+            onOpened: _pause,
             itemBuilder: (context) => [
               CheckedPopupMenuItem(
                 checked: autoRotate,
                 onTap: ref.read(settingsProvider.notifier).toggleRotation,
                 child: const Text('Поворачивать доску после хода'),
+              ),
+              PopupMenuItem(
+                onTap: () => chooseClock(context, _newGame),
+                child: const Text('Шахматные часы'),
               ),
               PopupMenuItem(
                 onTap: () => _share(ref),
@@ -145,9 +244,16 @@ class HotseatScreen extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(game.clock == null ? 16 : 4),
               child: _GameStatus(game),
             ),
+            if (game.clock != null)
+              ClockPanel(
+                game,
+                elapsed,
+                watch.isRunning,
+                watch.isRunning ? _pause : _resume,
+              ),
             OpeningLabel(game),
             ValueListenableBuilder<bool>(
               valueListenable: controller.saveFailed,
@@ -171,7 +277,9 @@ class HotseatScreen extends ConsumerWidget {
                     autoRotate: autoRotate,
                     flipped: flipped,
                   ),
-                  playerSide: game.outcome == null
+                  playerSide:
+                      game.outcome == null &&
+                          (game.clock == null || watch.isRunning)
                       ? PlayerSide.both
                       : PlayerSide.none,
                   onMove: (move) => _play(context, ref, move),
@@ -179,8 +287,8 @@ class HotseatScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            MoveList(game: game, onGoTo: controller.goTo),
-            HistoryButtons(game: game, onGoTo: controller.goTo),
+            MoveList(game: game, onGoTo: _goTo),
+            HistoryButtons(game: game, onGoTo: _goTo),
             if (game.result != null && game.ply > 0) ReviewButton(game),
             _EndButtons(
               enabled: game.result == null,
@@ -190,6 +298,12 @@ class HotseatScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+    return PopScope(
+      onPopInvokedWithResult: (popped, _) {
+        if (popped) _pause();
+      },
+      child: screen,
     );
   }
 }

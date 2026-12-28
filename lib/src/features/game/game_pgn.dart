@@ -9,11 +9,15 @@ import 'game.dart';
 /// партия начата не с начальной позиции. Остальные заголовки — из
 /// [headers] поверх стандартных («?»).
 String gameToPgn(Game game, {PgnHeaders headers = const {}}) {
+  final last = game.goTo(game.moves.length);
   final pgn = PgnGame<PgnNodeData>(
     headers: {
       ...PgnGame.defaultHeaders(),
       ...headers,
-      'Result': Outcome.toPgnString(game.goTo(game.moves.length).outcome),
+      if (game.clock case final clock?)
+        'TimeControl': '${clock.initial ~/ 1000}+${clock.increment}',
+      if (last.result?.end == GameEnd.timeout) 'Termination': 'time forfeit',
+      'Result': Outcome.toPgnString(last.outcome),
       if (game.start.fen != kInitialFEN) ...{
         'SetUp': '1',
         'FEN': game.start.fen,
@@ -22,6 +26,10 @@ String gameToPgn(Game game, {PgnHeaders headers = const {}}) {
     moves: PgnNode(),
     comments: const [],
   );
+  if (last.result?.end != GameEnd.timeout &&
+      headers['Termination'] == 'time forfeit') {
+    pgn.headers.remove('Termination');
+  }
   var node = pgn.moves;
   for (final move in game.moves) {
     final child = PgnChildNode(PgnNodeData(san: move.san));
@@ -66,6 +74,10 @@ String gameToPgn(Game game, {PgnHeaders headers = const {}}) {
   if (game.result == null) {
     game = switch (Outcome.fromPgn(parsed.headers['Result'])) {
       null => game,
+      final outcome
+          when parsed.headers['Termination'] == 'time forfeit' &&
+              game.timeout().outcome == outcome =>
+        game.timeout(),
       Outcome(winner: final winner?) => game.resign(winner.opposite),
       Outcome() => game.agreeDraw(),
     };

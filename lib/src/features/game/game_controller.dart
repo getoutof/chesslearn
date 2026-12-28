@@ -42,7 +42,9 @@ class GameController extends Notifier<Game> {
     });
   }
 
-  void play(Move move) => _update(state.play(move));
+  void play(Move move, {int elapsedMs = 0}) =>
+      _update(state.play(move, elapsedMs: elapsedMs));
+  void spend(int ms) => _update(state.spend(ms));
 
   void undo() => _update(state.undo());
   void redo() => _update(state.redo());
@@ -163,7 +165,9 @@ class GameController extends Notifier<Game> {
     try {
       if (slot.id case final id?) {
         await repository.update(id, game);
-      } else if (game.moves.isNotEmpty || game.result != null) {
+      } else if (game.moves.isNotEmpty ||
+          game.result != null ||
+          game.clock != null) {
         slot.id = await repository.create(game);
       }
       _pending.remove(slot);

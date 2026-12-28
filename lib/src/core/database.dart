@@ -17,6 +17,9 @@ class SavedGames extends Table {
   /// турнир и т.п. При пересохранении партии они не теряются.
   TextColumn get headers => text().map(const _HeadersConverter())();
 
+  /// Время сторон по полуходам, если партия играется с часами.
+  TextColumn get clock => text().nullable()();
+
   /// На каком ходу стоит доска — чтобы продолжить с того же места.
   IntColumn get ply => integer()();
   IntColumn get moveCount => integer()();
@@ -99,7 +102,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'chesslearn'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -111,6 +114,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(positionEntries);
       }
       if (from < 4) await m.createTable(userPreferences);
+      if (from < 5) await m.addColumn(savedGames, savedGames.clock);
     },
   );
 }

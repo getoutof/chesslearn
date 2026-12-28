@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database.dart';
 import '../game/game.dart';
 import '../game/game_pgn.dart';
+import '../game/game_clock.dart';
 
 /// Сохранённые партии: запись, чтение, список.
 class SavedGamesRepository {
@@ -42,6 +43,7 @@ class SavedGamesRepository {
               SavedGamesCompanion.insert(
                 pgn: gameToPgn(game, headers: allHeaders),
                 headers: allHeaders,
+                clock: Value(game.clock?.encode(game.moves.length)),
                 ply: game.ply,
                 moveCount: game.moves.length,
                 result: _result(game),
@@ -60,6 +62,7 @@ class SavedGamesRepository {
     await (_db.update(_db.savedGames)..where((t) => t.id.equals(id))).write(
       SavedGamesCompanion(
         pgn: Value(gameToPgn(game, headers: row.headers)),
+        clock: Value(game.clock?.encode(game.moves.length)),
         ply: Value(game.ply),
         moveCount: Value(game.moves.length),
         result: Value(_result(game)),
@@ -104,7 +107,10 @@ class SavedGamesRepository {
       (_db.delete(_db.savedGames)..where((t) => t.id.equals(id))).go();
 
   static Game _toGame(SavedGame row) {
-    final game = gameFromPgn(row.pgn).game;
+    var game = gameFromPgn(row.pgn).game;
+    if (row.clock case final data?) {
+      game = game.withClock(GameClock.decode(data));
+    }
     return game.goTo(row.ply.clamp(0, game.moves.length));
   }
 

@@ -1,6 +1,8 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart';
 
+import 'game_clock.dart';
+
 /// Сделанный ход: сам ход, его запись в SAN и позиция после него.
 @immutable
 class GameMove {
@@ -25,6 +27,7 @@ enum GameEnd {
 
   /// Сторона, проигравшая партию, сдалась.
   resignation,
+  timeout,
 
   /// Ничья по соглашению сторон.
   agreement,
@@ -64,14 +67,18 @@ class GameResult {
 /// проходе, превращение пешки, шах, мат и пат.
 @immutable
 class Game {
-  const Game({Position? start}) : this._(start ?? Chess.initial, const [], 0);
+  const Game({Position? start, GameClock? clock})
+    : this._(start ?? Chess.initial, const [], 0, null, clock);
 
   /// Партия с позиции из FEN. Бросает [FenException] или
   /// [PositionSetupException], если FEN некорректен.
   factory Game.fromFen(String fen) =>
       Game(start: Chess.fromSetup(Setup.parseFen(fen)));
 
-  const Game._(this.start, this.moves, this.ply, [this._ending]);
+  const Game._(this.start, this.moves, this.ply, [this._ending, this.clock]);
+
+  final GameClock? clock;
+  Game withClock(GameClock? value) => Game._(start, moves, ply, _ending, value);
 
   final Position start;
 
@@ -98,7 +105,7 @@ class Game {
   /// Переходит к позиции после хода [ply]: 0 — стартовая позиция.
   Game goTo(int ply) {
     RangeError.checkValueInInterval(ply, 0, moves.length, 'ply');
-    return Game._(start, moves, ply, _ending);
+    return Game._(start, moves, ply, _ending, clock);
   }
 
   Game undo() => goTo(ply - 1);
@@ -176,8 +183,11 @@ class Game {
   /// (e1-g1), и ходом короля на ладью (e1-h1): в партии она хранится во
   /// втором виде, как в dartchess. Бросает [PlayException], если ход
   /// нелегален или партия закончилась сдачей или ничьей по соглашению.
-  Game play(Move move) {
+  Game play(Move move, {int elapsedMs = 0}) {
     if (_isOver) throw PlayException('Game is over: $_ending');
+    if (clock != null && elapsedMs >= clock!.left(ply, turn)) {
+      return spend(elapsedMs);
+    }
     if (_isPromotionWithoutRole(move)) {
       throw PlayException('Promotion role is required: $move');
     }
@@ -190,8 +200,25 @@ class Game {
         GameMove(move: normalized, san: san, position: next),
       ]),
       ply + 1,
+      null,
+      clock?.spend(ply, turn, elapsedMs, moved: true),
     );
   }
+
+  Game spend(int elapsedMs) {
+    if (clock == null || result != null) return this;
+    final next = withClock(clock!.spend(ply, turn, elapsedMs));
+    return next.clock!.left(ply, turn) > 0 ? next : next.timeout();
+  }
+
+  Game timeout() => _end(
+    GameResult(
+      position.hasInsufficientMaterial(turn.opposite)
+          ? Outcome.draw
+          : Outcome(winner: turn.opposite),
+      GameEnd.timeout,
+    ),
+  );
 
   /// Сторона [side] сдаётся. Ходы после текущего отбрасываются, как при
   /// ходе из прошлой позиции. Бросает [StateError], если партия уже
@@ -207,6 +234,12 @@ class Game {
     if (result case final result?) {
       throw StateError('Game is over: $result');
     }
-    return Game._(start, List.unmodifiable(moves.take(ply)), ply, ending);
+    return Game._(
+      start,
+      List.unmodifiable(moves.take(ply)),
+      ply,
+      ending,
+      clock,
+    );
   }
 }
