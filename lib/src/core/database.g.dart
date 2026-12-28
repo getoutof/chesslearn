@@ -1242,6 +1242,461 @@ class PositionEntriesCompanion extends UpdateCompanion<PositionEntry> {
   }
 }
 
+class $UserPreferencesTable extends UserPreferences
+    with TableInfo<$UserPreferencesTable, Preferences> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserPreferencesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ThemeMode, String> theme =
+      GeneratedColumn<String>(
+        'theme',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ThemeMode>($UserPreferencesTable.$convertertheme);
+  @override
+  late final GeneratedColumnWithTypeConverter<PlayerColor, String> color =
+      GeneratedColumn<String>(
+        'color',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<PlayerColor>($UserPreferencesTable.$convertercolor);
+  static const VerificationMeta _skillMeta = const VerificationMeta('skill');
+  @override
+  late final GeneratedColumn<int> skill = GeneratedColumn<int>(
+    'skill',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _beginnerMeta = const VerificationMeta(
+    'beginner',
+  );
+  @override
+  late final GeneratedColumn<bool> beginner = GeneratedColumn<bool>(
+    'beginner',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("beginner" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _rotateMeta = const VerificationMeta('rotate');
+  @override
+  late final GeneratedColumn<bool> rotate = GeneratedColumn<bool>(
+    'rotate',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("rotate" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _hintsMeta = const VerificationMeta('hints');
+  @override
+  late final GeneratedColumn<bool> hints = GeneratedColumn<bool>(
+    'hints',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("hints" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    theme,
+    color,
+    skill,
+    beginner,
+    rotate,
+    hints,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_preferences';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Preferences> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('skill')) {
+      context.handle(
+        _skillMeta,
+        skill.isAcceptableOrUnknown(data['skill']!, _skillMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_skillMeta);
+    }
+    if (data.containsKey('beginner')) {
+      context.handle(
+        _beginnerMeta,
+        beginner.isAcceptableOrUnknown(data['beginner']!, _beginnerMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_beginnerMeta);
+    }
+    if (data.containsKey('rotate')) {
+      context.handle(
+        _rotateMeta,
+        rotate.isAcceptableOrUnknown(data['rotate']!, _rotateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rotateMeta);
+    }
+    if (data.containsKey('hints')) {
+      context.handle(
+        _hintsMeta,
+        hints.isAcceptableOrUnknown(data['hints']!, _hintsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hintsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Preferences map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Preferences(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      theme: $UserPreferencesTable.$convertertheme.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}theme'],
+        )!,
+      ),
+      color: $UserPreferencesTable.$convertercolor.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}color'],
+        )!,
+      ),
+      skill: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}skill'],
+      )!,
+      beginner: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}beginner'],
+      )!,
+      rotate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}rotate'],
+      )!,
+      hints: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}hints'],
+      )!,
+    );
+  }
+
+  @override
+  $UserPreferencesTable createAlias(String alias) {
+    return $UserPreferencesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ThemeMode, String, String> $convertertheme =
+      const EnumNameConverter<ThemeMode>(ThemeMode.values);
+  static JsonTypeConverter2<PlayerColor, String, String> $convertercolor =
+      const EnumNameConverter<PlayerColor>(PlayerColor.values);
+}
+
+class Preferences extends DataClass implements Insertable<Preferences> {
+  final int id;
+  final ThemeMode theme;
+  final PlayerColor color;
+  final int skill;
+  final bool beginner;
+  final bool rotate;
+  final bool hints;
+  const Preferences({
+    required this.id,
+    required this.theme,
+    required this.color,
+    required this.skill,
+    required this.beginner,
+    required this.rotate,
+    required this.hints,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    {
+      map['theme'] = Variable<String>(
+        $UserPreferencesTable.$convertertheme.toSql(theme),
+      );
+    }
+    {
+      map['color'] = Variable<String>(
+        $UserPreferencesTable.$convertercolor.toSql(color),
+      );
+    }
+    map['skill'] = Variable<int>(skill);
+    map['beginner'] = Variable<bool>(beginner);
+    map['rotate'] = Variable<bool>(rotate);
+    map['hints'] = Variable<bool>(hints);
+    return map;
+  }
+
+  UserPreferencesCompanion toCompanion(bool nullToAbsent) {
+    return UserPreferencesCompanion(
+      id: Value(id),
+      theme: Value(theme),
+      color: Value(color),
+      skill: Value(skill),
+      beginner: Value(beginner),
+      rotate: Value(rotate),
+      hints: Value(hints),
+    );
+  }
+
+  factory Preferences.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Preferences(
+      id: serializer.fromJson<int>(json['id']),
+      theme: $UserPreferencesTable.$convertertheme.fromJson(
+        serializer.fromJson<String>(json['theme']),
+      ),
+      color: $UserPreferencesTable.$convertercolor.fromJson(
+        serializer.fromJson<String>(json['color']),
+      ),
+      skill: serializer.fromJson<int>(json['skill']),
+      beginner: serializer.fromJson<bool>(json['beginner']),
+      rotate: serializer.fromJson<bool>(json['rotate']),
+      hints: serializer.fromJson<bool>(json['hints']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'theme': serializer.toJson<String>(
+        $UserPreferencesTable.$convertertheme.toJson(theme),
+      ),
+      'color': serializer.toJson<String>(
+        $UserPreferencesTable.$convertercolor.toJson(color),
+      ),
+      'skill': serializer.toJson<int>(skill),
+      'beginner': serializer.toJson<bool>(beginner),
+      'rotate': serializer.toJson<bool>(rotate),
+      'hints': serializer.toJson<bool>(hints),
+    };
+  }
+
+  Preferences copyWith({
+    int? id,
+    ThemeMode? theme,
+    PlayerColor? color,
+    int? skill,
+    bool? beginner,
+    bool? rotate,
+    bool? hints,
+  }) => Preferences(
+    id: id ?? this.id,
+    theme: theme ?? this.theme,
+    color: color ?? this.color,
+    skill: skill ?? this.skill,
+    beginner: beginner ?? this.beginner,
+    rotate: rotate ?? this.rotate,
+    hints: hints ?? this.hints,
+  );
+  Preferences copyWithCompanion(UserPreferencesCompanion data) {
+    return Preferences(
+      id: data.id.present ? data.id.value : this.id,
+      theme: data.theme.present ? data.theme.value : this.theme,
+      color: data.color.present ? data.color.value : this.color,
+      skill: data.skill.present ? data.skill.value : this.skill,
+      beginner: data.beginner.present ? data.beginner.value : this.beginner,
+      rotate: data.rotate.present ? data.rotate.value : this.rotate,
+      hints: data.hints.present ? data.hints.value : this.hints,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Preferences(')
+          ..write('id: $id, ')
+          ..write('theme: $theme, ')
+          ..write('color: $color, ')
+          ..write('skill: $skill, ')
+          ..write('beginner: $beginner, ')
+          ..write('rotate: $rotate, ')
+          ..write('hints: $hints')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, theme, color, skill, beginner, rotate, hints);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Preferences &&
+          other.id == this.id &&
+          other.theme == this.theme &&
+          other.color == this.color &&
+          other.skill == this.skill &&
+          other.beginner == this.beginner &&
+          other.rotate == this.rotate &&
+          other.hints == this.hints);
+}
+
+class UserPreferencesCompanion extends UpdateCompanion<Preferences> {
+  final Value<int> id;
+  final Value<ThemeMode> theme;
+  final Value<PlayerColor> color;
+  final Value<int> skill;
+  final Value<bool> beginner;
+  final Value<bool> rotate;
+  final Value<bool> hints;
+  const UserPreferencesCompanion({
+    this.id = const Value.absent(),
+    this.theme = const Value.absent(),
+    this.color = const Value.absent(),
+    this.skill = const Value.absent(),
+    this.beginner = const Value.absent(),
+    this.rotate = const Value.absent(),
+    this.hints = const Value.absent(),
+  });
+  UserPreferencesCompanion.insert({
+    this.id = const Value.absent(),
+    required ThemeMode theme,
+    required PlayerColor color,
+    required int skill,
+    required bool beginner,
+    required bool rotate,
+    required bool hints,
+  }) : theme = Value(theme),
+       color = Value(color),
+       skill = Value(skill),
+       beginner = Value(beginner),
+       rotate = Value(rotate),
+       hints = Value(hints);
+  static Insertable<Preferences> custom({
+    Expression<int>? id,
+    Expression<String>? theme,
+    Expression<String>? color,
+    Expression<int>? skill,
+    Expression<bool>? beginner,
+    Expression<bool>? rotate,
+    Expression<bool>? hints,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (theme != null) 'theme': theme,
+      if (color != null) 'color': color,
+      if (skill != null) 'skill': skill,
+      if (beginner != null) 'beginner': beginner,
+      if (rotate != null) 'rotate': rotate,
+      if (hints != null) 'hints': hints,
+    });
+  }
+
+  UserPreferencesCompanion copyWith({
+    Value<int>? id,
+    Value<ThemeMode>? theme,
+    Value<PlayerColor>? color,
+    Value<int>? skill,
+    Value<bool>? beginner,
+    Value<bool>? rotate,
+    Value<bool>? hints,
+  }) {
+    return UserPreferencesCompanion(
+      id: id ?? this.id,
+      theme: theme ?? this.theme,
+      color: color ?? this.color,
+      skill: skill ?? this.skill,
+      beginner: beginner ?? this.beginner,
+      rotate: rotate ?? this.rotate,
+      hints: hints ?? this.hints,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (theme.present) {
+      map['theme'] = Variable<String>(
+        $UserPreferencesTable.$convertertheme.toSql(theme.value),
+      );
+    }
+    if (color.present) {
+      map['color'] = Variable<String>(
+        $UserPreferencesTable.$convertercolor.toSql(color.value),
+      );
+    }
+    if (skill.present) {
+      map['skill'] = Variable<int>(skill.value);
+    }
+    if (beginner.present) {
+      map['beginner'] = Variable<bool>(beginner.value);
+    }
+    if (rotate.present) {
+      map['rotate'] = Variable<bool>(rotate.value);
+    }
+    if (hints.present) {
+      map['hints'] = Variable<bool>(hints.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserPreferencesCompanion(')
+          ..write('id: $id, ')
+          ..write('theme: $theme, ')
+          ..write('color: $color, ')
+          ..write('skill: $skill, ')
+          ..write('beginner: $beginner, ')
+          ..write('rotate: $rotate, ')
+          ..write('hints: $hints')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1252,6 +1707,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PositionEntriesTable positionEntries = $PositionEntriesTable(
     this,
   );
+  late final $UserPreferencesTable userPreferences = $UserPreferencesTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1260,6 +1718,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     savedGames,
     historicalGames,
     positionEntries,
+    userPreferences,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2167,6 +2626,251 @@ typedef $$PositionEntriesTableProcessedTableManager =
       PositionEntry,
       PrefetchHooks Function({bool gameId})
     >;
+typedef $$UserPreferencesTableCreateCompanionBuilder =
+    UserPreferencesCompanion Function({
+      Value<int> id,
+      required ThemeMode theme,
+      required PlayerColor color,
+      required int skill,
+      required bool beginner,
+      required bool rotate,
+      required bool hints,
+    });
+typedef $$UserPreferencesTableUpdateCompanionBuilder =
+    UserPreferencesCompanion Function({
+      Value<int> id,
+      Value<ThemeMode> theme,
+      Value<PlayerColor> color,
+      Value<int> skill,
+      Value<bool> beginner,
+      Value<bool> rotate,
+      Value<bool> hints,
+    });
+
+class $$UserPreferencesTableFilterComposer
+    extends Composer<_$AppDatabase, $UserPreferencesTable> {
+  $$UserPreferencesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ThemeMode, ThemeMode, String> get theme =>
+      $composableBuilder(
+        column: $table.theme,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<PlayerColor, PlayerColor, String> get color =>
+      $composableBuilder(
+        column: $table.color,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get skill => $composableBuilder(
+    column: $table.skill,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get beginner => $composableBuilder(
+    column: $table.beginner,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get rotate => $composableBuilder(
+    column: $table.rotate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hints => $composableBuilder(
+    column: $table.hints,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UserPreferencesTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserPreferencesTable> {
+  $$UserPreferencesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get theme => $composableBuilder(
+    column: $table.theme,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get skill => $composableBuilder(
+    column: $table.skill,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get beginner => $composableBuilder(
+    column: $table.beginner,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get rotate => $composableBuilder(
+    column: $table.rotate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hints => $composableBuilder(
+    column: $table.hints,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UserPreferencesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserPreferencesTable> {
+  $$UserPreferencesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ThemeMode, String> get theme =>
+      $composableBuilder(column: $table.theme, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PlayerColor, String> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<int> get skill =>
+      $composableBuilder(column: $table.skill, builder: (column) => column);
+
+  GeneratedColumn<bool> get beginner =>
+      $composableBuilder(column: $table.beginner, builder: (column) => column);
+
+  GeneratedColumn<bool> get rotate =>
+      $composableBuilder(column: $table.rotate, builder: (column) => column);
+
+  GeneratedColumn<bool> get hints =>
+      $composableBuilder(column: $table.hints, builder: (column) => column);
+}
+
+class $$UserPreferencesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserPreferencesTable,
+          Preferences,
+          $$UserPreferencesTableFilterComposer,
+          $$UserPreferencesTableOrderingComposer,
+          $$UserPreferencesTableAnnotationComposer,
+          $$UserPreferencesTableCreateCompanionBuilder,
+          $$UserPreferencesTableUpdateCompanionBuilder,
+          (
+            Preferences,
+            BaseReferences<_$AppDatabase, $UserPreferencesTable, Preferences>,
+          ),
+          Preferences,
+          PrefetchHooks Function()
+        > {
+  $$UserPreferencesTableTableManager(
+    _$AppDatabase db,
+    $UserPreferencesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserPreferencesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserPreferencesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserPreferencesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<ThemeMode> theme = const Value.absent(),
+                Value<PlayerColor> color = const Value.absent(),
+                Value<int> skill = const Value.absent(),
+                Value<bool> beginner = const Value.absent(),
+                Value<bool> rotate = const Value.absent(),
+                Value<bool> hints = const Value.absent(),
+              }) => UserPreferencesCompanion(
+                id: id,
+                theme: theme,
+                color: color,
+                skill: skill,
+                beginner: beginner,
+                rotate: rotate,
+                hints: hints,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required ThemeMode theme,
+                required PlayerColor color,
+                required int skill,
+                required bool beginner,
+                required bool rotate,
+                required bool hints,
+              }) => UserPreferencesCompanion.insert(
+                id: id,
+                theme: theme,
+                color: color,
+                skill: skill,
+                beginner: beginner,
+                rotate: rotate,
+                hints: hints,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UserPreferencesTable, Preferences>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $UserPreferencesTable,
+                    Preferences
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UserPreferencesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserPreferencesTable,
+      Preferences,
+      $$UserPreferencesTableFilterComposer,
+      $$UserPreferencesTableOrderingComposer,
+      $$UserPreferencesTableAnnotationComposer,
+      $$UserPreferencesTableCreateCompanionBuilder,
+      $$UserPreferencesTableUpdateCompanionBuilder,
+      (
+        Preferences,
+        BaseReferences<_$AppDatabase, $UserPreferencesTable, Preferences>,
+      ),
+      Preferences,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2177,4 +2881,6 @@ class $AppDatabaseManager {
       $$HistoricalGamesTableTableManager(_db, _db.historicalGames);
   $$PositionEntriesTableTableManager get positionEntries =>
       $$PositionEntriesTableTableManager(_db, _db.positionEntries);
+  $$UserPreferencesTableTableManager get userPreferences =>
+      $$UserPreferencesTableTableManager(_db, _db.userPreferences);
 }

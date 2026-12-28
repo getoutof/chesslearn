@@ -1,11 +1,11 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Поворачивать доску после каждого хода к стороне, которая ходит.
-///
-/// Пока переключается в меню экрана игры и не сохраняется между запусками;
-/// в настройки переедет в #41.
-final autoRotateProvider = NotifierProvider<_Toggle, bool>(_Toggle.new);
+import '../settings/settings.dart';
+
+final autoRotateProvider = Provider(
+  (ref) => ref.watch(settingsProvider.select((s) => s.value.rotate)),
+);
 
 /// Доска перевёрнута вручную относительно обычного положения.
 final boardFlippedProvider = NotifierProvider<_Toggle, bool>(_Toggle.new);

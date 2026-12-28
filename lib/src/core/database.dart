@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 part 'database.g.dart';
@@ -66,7 +67,31 @@ class PositionEntries extends Table {
   bool get withoutRowId => true;
 }
 
-@DriftDatabase(tables: [SavedGames, HistoricalGames, PositionEntries])
+enum PlayerColor { white, black, random }
+
+/// Единственная строка с настройками приложения.
+@DataClassName('Preferences')
+class UserPreferences extends Table {
+  @override
+  List<String> get customConstraints => const [
+    'CHECK (id = 1 AND skill BETWEEN 0 AND 20)',
+  ];
+
+  IntColumn get id => integer()();
+  TextColumn get theme => textEnum<ThemeMode>()();
+  TextColumn get color => textEnum<PlayerColor>()();
+  IntColumn get skill => integer()();
+  BoolColumn get beginner => boolean()();
+  BoolColumn get rotate => boolean()();
+  BoolColumn get hints => boolean()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(
+  tables: [SavedGames, HistoricalGames, PositionEntries, UserPreferences],
+)
 class AppDatabase extends _$AppDatabase {
   /// [executor] — для тестов (база в памяти); по умолчанию — файл
   /// `chesslearn.sqlite` в папке приложения.
@@ -74,7 +99,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'chesslearn'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -85,6 +110,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(historicalGames);
         await m.createTable(positionEntries);
       }
+      if (from < 4) await m.createTable(userPreferences);
     },
   );
 }

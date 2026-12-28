@@ -11,6 +11,7 @@ import '../game/game_result_text.dart';
 import '../openings/opening_label.dart';
 import '../review/review_screen.dart';
 import '../game/move_history.dart';
+import '../settings/settings.dart';
 import 'board_orientation.dart';
 
 /// Игра вдвоём на одном телефоне: обе стороны ходят по очереди.
@@ -128,7 +129,7 @@ class HotseatScreen extends ConsumerWidget {
             itemBuilder: (context) => [
               CheckedPopupMenuItem(
                 checked: autoRotate,
-                onTap: ref.read(autoRotateProvider.notifier).toggle,
+                onTap: ref.read(settingsProvider.notifier).toggleRotation,
                 child: const Text('Поворачивать доску после хода'),
               ),
               PopupMenuItem(
